@@ -4,3 +4,41 @@
 	-webkit-user-select: text;
 	user-select: text;
 }
+
+.own {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+/* The mark stands on the box's first line. */
+.own > :first-child {
+	flex: none;
+	margin-block-start: var(--semantic-dimension-space-gap-small);
+}
+
+.box {
+	flex: 1;
+	min-inline-size: 0;
+}
+
+/* The box grows with what is written. */
+.own textarea {
+	field-sizing: content;
+	max-block-size: 12lh;
+	resize: none;
+}
+
+.buttons {
+	justify-content: flex-end;
+}
+
+/* Choices wait for a fresh read, as on Roam's own card; their place stays, so the box doesn't move. */
+.rereading {
+	visibility: hidden;
+}
+
+.answer {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}

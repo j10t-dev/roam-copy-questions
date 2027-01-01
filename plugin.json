@@ -1,8 +1,8 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "j10t.copy-questions",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"title": "Copy questions",
-	"description": "Lets people select and copy the text of the questions agents ask.",
+	"description": "Lets people answer questions in their own words and copy their text.",
 	"requires": ["pi.things"]
 }
