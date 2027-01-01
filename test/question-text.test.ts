@@ -51,6 +51,14 @@ describe("reading a question's text", () => {
 		});
 	});
 
+	it("GIVEN a chat's name in the first line WHEN read THEN the question has the name alone, and it can be pressed under it", () => {
+		const gate = "[Gate](01a2d1af-1005-733b-8f3d-83c261b04cd8)";
+		assert.deepEqual(readQuestion(`Is ${gate} done?`), {
+			question: "Is Gate done?",
+			parts: [{ kind: "words", text: gate }],
+		});
+	});
+
 	it("GIVEN a picture before the words WHEN read THEN the first words are the question", () => {
 		const thing = "01a2d1af-1005-733b-8f3d-83c261b04cd8";
 		assert.deepEqual(readQuestion(`picture: ${thing}\nIs it right?\nIt is new.`), {
@@ -127,6 +135,14 @@ describe("reading a line's addresses and paths", () => {
 				["path", "~/My prints/gate.3mf"],
 				["words", " and "],
 				["path", "docs/a.md"],
+			],
+		},
+		{
+			line: "Open [3D printing](01a2d24a-434c-731b-915e-1252ae41bc8f), not [this](that).",
+			runs: [
+				["words", "Open "],
+				["place", "3D printing"],
+				["words", ", not [this](that)."],
 			],
 		},
 		{ line: "Run `npm run a/b` or `x`", runs: [["words", "Run `npm run a/b` or `x`"]] },

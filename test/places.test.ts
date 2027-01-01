@@ -80,6 +80,10 @@ describe("a question's text, wherever it shows", () => {
 				await page.browser.settled(`${within} form`);
 			});
 			after(async () => {
+				// Ticks are kept in the browser, and Your move opens the questions of the places before.
+				await page.browser.evaluate(
+					`Object.keys(localStorage).filter((key) => key.includes("copy-questions.draft")).forEach((key) => localStorage.removeItem(key))`,
+				);
 				assert.deepEqual(new Set(await roam.leave()), new Set([FORM_REGISTERED_TWICE]));
 			});
 

@@ -1,0 +1,84 @@
+.keep {
+	margin-inline-end: auto;
+}
+
+/* Over Roam's dialogs too: the steps often lead into one. */
+.panel {
+	position: fixed;
+	z-index: calc(var(--semantic-number-layer-overlay) + 1);
+	display: flex;
+	flex-direction: column;
+	box-sizing: border-box;
+	inline-size: min(26rem, calc(100vw - 24px));
+	max-block-size: min(44rem, 75dvh);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	background: var(--semantic-color-background-canvas);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-medium);
+	box-shadow: var(--semantic-shadow-popup);
+}
+
+.head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-x-small);
+	padding: var(--semantic-dimension-space-padding-small);
+}
+
+.handle {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+	min-block-size: var(--semantic-dimension-size-small);
+	cursor: grab;
+	touch-action: none;
+}
+
+.handle:active {
+	cursor: grabbing;
+}
+
+.count {
+	flex: none;
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.line {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	overflow: auto;
+	overscroll-behavior: contain;
+	scrollbar-color: var(--semantic-color-border-primary) transparent;
+	scrollbar-width: thin;
+	padding: 0 var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-medium);
+}
+
+.popped {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-medium);
+	box-sizing: border-box;
+	min-block-size: 100dvh;
+	padding: var(--semantic-dimension-space-padding-medium);
+	color: var(--semantic-color-text-primary);
+	font: var(--semantic-typography-ui-primary);
+	background: var(--semantic-color-background-canvas);
+}
+
+@media (width < 48rem) {
+	.panel {
+		inline-size: calc(100vw - 24px);
+	}
+}

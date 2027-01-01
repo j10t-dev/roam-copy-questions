@@ -65,6 +65,8 @@ export type QuestionRoam = {
 /** A session's page, its question on it. */
 export type QuestionPage = {
 	readonly browser: Browser;
+	/** The session that asks. */
+	readonly session: SessionId;
 	/** Goes to another address of the same Roam. */
 	open(address: string): Promise<void>;
 	/** Opens the newest question of the Inbox's `tab`. */
@@ -131,6 +133,7 @@ async function questionPage(
 	await browser.settled(CARD);
 	return {
 		browser,
+		session,
 		open: async (address) => {
 			await page.open(address);
 		},

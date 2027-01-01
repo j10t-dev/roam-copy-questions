@@ -1,4 +1,4 @@
-import type { ThingId } from "@earendil-works/pi-roam/v1";
+import type { ThingId, WorkspaceId } from "@earendil-works/pi-roam/v1";
 
 /** What stands under a question, in the order it was written. `thing`: a widget, document or board of the asking session. */
 export type QuestionPart =
@@ -27,13 +27,32 @@ export function readQuestion(text: string): { readonly question: string; readonl
 	const parts = read
 		.map((part) => (part.kind === "words" ? { ...part, text: part.text.trim() } : part))
 		.filter((part) => part.kind !== "words" || part.text !== "");
-	return { question: first.kind === "picture" ? text : first.text.trim(), parts };
+	return { question: first.kind === "picture" ? text : readLine(first.text).trim(), parts };
 }
 
 function addressesAndPaths(line: string): readonly string[] {
-	return readRuns(line).flatMap(({ kind, text }) =>
-		kind === "words" ? [] : [kind === "path" ? `\`${text}\`` : text],
-	);
+	return readRuns(line)
+		.filter(({ kind }) => kind !== "words")
+		.map(asWritten);
+}
+
+function asWritten(run: Run): string {
+	switch (run.kind) {
+		case "words":
+		case "address":
+			return run.text;
+		case "path":
+			return `\`${run.text}\``;
+		case "place":
+			return `[${run.text}](${run.place})`;
+	}
+}
+
+/** A line where nothing can be pressed: the names of chats without their ids. */
+export function readLine(line: string): string {
+	return readRuns(line)
+		.map((run) => (run.kind === "place" ? run.text : asWritten(run)))
+		.join("");
 }
 
 const UUID = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
@@ -63,25 +82,43 @@ export function readChoice(choice: string): {
 	return { label, note: note.trim(), next: next.trim(), recommended: label !== first };
 }
 
-/** A piece of a line: words, a web address, or the path of a file or folder that stood in backticks. */
-export type Run = { readonly kind: "words" | "address" | "path"; readonly text: string };
+/**
+ * A piece of a line: words, a web address, the path of a file or folder that stood in backticks, or the name of a chat
+ * or workspace with its id, `[name](id)`.
+ */
+export type Run =
+	| { readonly kind: "words" | "address" | "path"; readonly text: string }
+	| { readonly kind: "place"; readonly text: string; readonly place: WorkspaceId };
 
-/** Reads a line's web addresses and paths; all else stays words as written. */
+/** Reads a line's addresses, paths and names of chats; all else stays words as written. */
 export function readRuns(line: string): readonly Run[] {
 	const runs: Run[] = [];
 	let end = 0;
-	for (const found of line.matchAll(ADDRESS_OR_PATH)) {
-		const { path } = found.groups!;
-		const text = path ?? withoutSentenceEnd(found[0]);
+	for (const found of line.matchAll(LEADS_ELSEWHERE)) {
+		const { path, name, place } = found.groups!;
 		if (found.index > end) runs.push({ kind: "words", text: line.slice(end, found.index) });
-		runs.push({ kind: path === undefined ? "address" : "path", text });
-		end = found.index + (path === undefined ? text.length : found[0].length);
+		end = found.index + found[0].length;
+		// Cast: the id's form is checked by the pattern; whether the reader may open it is asked where it leads.
+		if (name !== undefined) runs.push({ kind: "place", text: name, place: place as WorkspaceId });
+		else if (path !== undefined) runs.push({ kind: "path", text: path });
+		else {
+			const text = withoutSentenceEnd(found[0]);
+			runs.push({ kind: "address", text });
+			end = found.index + text.length;
+		}
 	}
 	if (end < line.length) runs.push({ kind: "words", text: line.slice(end) });
 	return runs;
 }
 
-const ADDRESS_OR_PATH = /https?:\/\/[^\s<>"`]+|`(?<path>(?:~|\.{0,2})\/[^`\n]+|[^\s`:]+\/[^\s`]*)`/g;
+const LEADS_ELSEWHERE = new RegExp(
+	[
+		`https?://[^\\s<>"\`]+`,
+		"`(?<path>(?:~|\\.{0,2})/[^`\\n]+|[^\\s`:]+/[^\\s`]*)`",
+		`\\[(?<name>[^\\]\\n]+)\\]\\((?<place>${UUID})\\)`,
+	].join("|"),
+	"gi",
+);
 
 /** An address without the marks that end the sentence around it; a bracket it opened itself stays. */
 function withoutSentenceEnd(address: string): string {

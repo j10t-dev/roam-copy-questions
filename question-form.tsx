@@ -11,29 +11,28 @@ import {
 	Text,
 	TextArea,
 } from "@earendil-works/elanor-react";
-import { checkValue, Question, type RequestId, type Static } from "@earendil-works/pi-roam/v1";
-import { type RequestFormProps, useMessages } from "@earendil-works/pi-roam/v1/web";
-import { type KeyboardEvent, useId, useState } from "react";
+import { checkValue, Question, type Static } from "@earendil-works/pi-roam/v1";
+import { type RequestFormProps, slotOf, useHost, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { type KeyboardEvent, useEffect, useId } from "react";
+import { DraftSlot, OWN } from "./draft.ts";
+import { KeepInSight, useInSight } from "./in-sight.tsx";
 import { messages } from "./messages.ts";
 import { QuestionParts } from "./question-parts.tsx";
 import { type QuestionPart, readChoice, readQuestion } from "./question-text.ts";
-import { QuestionWords } from "./question-words.tsx";
+import { LeavesPage, QuestionWords } from "./question-words.tsx";
 import styles from "./web.module.css";
 
 type Props = RequestFormProps<Static<typeof Question.input>, Static<typeof Question.answer>>;
 
-/** `picked`: a choice by its place, `OWN`, or nothing yet. `written` stays when a choice is picked. `ticked`: steps done. */
-type Draft = { readonly picked: string; readonly written: string; readonly ticked: ReadonlySet<number> };
-
-const OWN = "own";
-
-/** Unsent answers, kept while the page stays open: also from a conversation to the Inbox. */
-const drafts = new Map<RequestId, Draft>();
-
 /** Roam's question form with a box for one's own words under the choices. */
 export function QuestionForm(props: Props) {
-	const { input, session, compact, status, mine, canAnswer, refreshing } = props;
+	const { request, input, session, compact, status, mine, canAnswer, refreshing } = props;
 	const { t } = useMessages(messages);
+	const draft = slotOf(useHost(), DraftSlot, request);
+	const isOver = status !== "open" || mine !== undefined;
+	useEffect(() => {
+		if (isOver) draft.remove();
+	}, [isOver, draft]);
 	// While Roam rereads the question the form stays, so the box keeps its caret.
 	if (canAnswer || refreshing) return <AnswerForm {...props} />;
 	return (
@@ -55,23 +54,17 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const errorId = useId();
 	const { parts } = readQuestion(input.question);
 	const choices = offered(input.choices, parts);
-	const [draft, setDraft] = useState<Draft>(
-		() => drafts.get(request) ?? { picked: choices.length > 0 ? "" : OWN, written: "", ticked: new Set() },
-	);
-	const change = (next: Draft) => {
-		drafts.set(request, next);
-		setDraft(next);
-	};
-	const choice = choices[Number(draft.picked || Number.NaN)] ?? "";
+	const [draft, change] = usePageSlot(DraftSlot, request);
+	const picked = draft.picked === "" && choices.length === 0 ? OWN : draft.picked;
+	const ticked = new Set(draft.ticked);
+	const [, keep] = useInSight(request);
+	const hasSteps = parts.some(({ kind }) => kind === "step");
+	const choice = choices[Number(picked || Number.NaN)] ?? "";
 	const text =
-		draft.picked === OWN
-			? draft.written
-			: input.choices === undefined
-				? withTicked(choice, parts, draft.ticked)
-				: choice;
+		picked === OWN ? draft.written : input.choices === undefined ? withTicked(choice, parts, ticked) : choice;
 	const canSubmit = canAnswer && isAnswer(text);
 	const tooLong = canAnswer && text.trim() !== "" && !canSubmit;
-	// The draft stays: a send can fail, and an answered question no longer shows this form.
+	// The draft stays until the question is over: a send can fail.
 	const send = (text: string) => {
 		if (canAnswer && !pending && isAnswer(text)) void answer({ text });
 	};
@@ -104,75 +97,79 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 		</Field.Root>
 	);
 	return (
-		<Form className={styles.form} data-question-form="" onFormSubmit={() => send(text)}>
-			<Stack align="stretch" gap={compact ? "small" : "medium"}>
-				<QuestionParts
-					onTick={(ticked) => change({ ...draft, ticked })}
-					parts={parts}
-					session={session}
-					ticked={draft.ticked}
-				/>
-				{choices.length === 0 ? (
-					box
-				) : (
-					<Fieldset.Root
-						disabled={pending}
-						render={
-							<Radio.Group
-								aria-label={t("answer")}
-								onValueChange={(picked: string) => change({ ...draft, picked })}
-								value={draft.picked}
-							/>
-						}
-					>
-						<Stack align="stretch" gap={compact ? "xxSmall" : "small"}>
-							{choices.map((choice, at) => (
-								<SelectionControlAndLabel
-									key={choice}
-									className={canAnswer ? undefined : styles.rereading}
-									control={
-										<Radio.Root data-coding-answer={choice} value={String(at)}>
+		<LeavesPage value={() => hasSteps && keep(true)}>
+			<Form className={styles.form} data-question-form="" onFormSubmit={() => send(text)}>
+				<Stack align="stretch" gap={compact ? "small" : "medium"}>
+					<QuestionParts
+						onTick={(ticked) => change({ ...draft, ticked: [...ticked] })}
+						parts={parts}
+						session={session}
+						ticked={ticked}
+					/>
+					{choices.length === 0 ? (
+						box
+					) : (
+						<Fieldset.Root
+							disabled={pending}
+							render={
+								<Radio.Group
+									aria-label={t("answer")}
+									onValueChange={(picked: string) => change({ ...draft, picked })}
+									value={picked}
+								/>
+							}
+						>
+							<Stack align="stretch" gap={compact ? "xxSmall" : "small"}>
+								{choices.map((choice, at) => (
+									<SelectionControlAndLabel
+										key={choice}
+										className={canAnswer ? undefined : styles.rereading}
+										control={
+											<Radio.Root data-coding-answer={choice} value={String(at)}>
+												<Radio.Indicator />
+											</Radio.Root>
+										}
+									>
+										<ChoiceWords choice={choice} />
+									</SelectionControlAndLabel>
+								))}
+								{takesOwnWords && (
+									<div className={styles.own}>
+										<Radio.Root aria-label={t("ownAnswer")} value={OWN}>
 											<Radio.Indicator />
 										</Radio.Root>
-									}
-								>
-									<ChoiceWords choice={choice} />
-								</SelectionControlAndLabel>
-							))}
-							{takesOwnWords && (
-								<div className={styles.own}>
-									<Radio.Root aria-label={t("ownAnswer")} value={OWN}>
-										<Radio.Indicator />
-									</Radio.Root>
-									{box}
-								</div>
-							)}
-						</Stack>
-					</Fieldset.Root>
-				)}
-				{error && (
-					<Notice.Root live={false} semantic="negative">
-						<Notice.Icon />
-						<Notice.Title id={errorId} role="alert">
-							{error}
-						</Notice.Title>
-					</Notice.Root>
-				)}
-				<Stack align="center" direction="row" className={styles.buttons} gap="small" wrap="wrap">
-					<Button
-						disabled={pending || !canAnswer}
-						hierarchy="tertiary"
-						onClick={() => void decline()}
-						type="button"
-					>
-						{t("decline")}
-					</Button>
-					<Button disabled={!canSubmit} pending={pending} type="submit">
-						{t(pending ? "submitting" : "submit")}
-					</Button>
+										{box}
+									</div>
+								)}
+							</Stack>
+						</Fieldset.Root>
+					)}
+					{error && (
+						<Notice.Root live={false} semantic="negative">
+							<Notice.Icon />
+							<Notice.Title id={errorId} role="alert">
+								{error}
+							</Notice.Title>
+						</Notice.Root>
+					)}
+					<Stack align="center" direction="row" className={styles.buttons} gap="small" wrap="wrap">
+						{hasSteps && <KeepInSight request={request} />}
+						<Button
+							data-question-decline=""
+							disabled={pending || !canAnswer}
+							hierarchy="tertiary"
+							onClick={() => void decline()}
+							type="button"
+						>
+							{t("decline")}
+						</Button>
+						<Button disabled={!canSubmit} pending={pending} type="submit">
+							{t(pending ? "submitting" : "submit")}
+						</Button>
+					</Stack>
 				</Stack>
-			</Stack>
-		</Form>
+			</Form>
+		</LeavesPage>
 	);
 }
 

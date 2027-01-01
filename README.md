@@ -34,6 +34,16 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   and the agent is told which steps were ticked when only some were.
 - **Choices:** one that ends in `(recommended)` is marked so. Its other lines stand under it as a note, and one that
   begins with `Then:` says what the agent does once it is picked. The agent gets the choice as it wrote it.
+- **Another chat or workspace:** `[its name](its id)` in a line is a link that opens it on the page itself.
+- **Keep in sight** ([picture](docs/in-sight.png)): a question with steps has this button. The question then floats over Roam on every page, also over
+  its dialogs and after the page is loaded again, until it is answered, withdrawn or closed. What is ticked and written
+  is the same there and in its card. Drag it by its top line; press that line to make it one line with the next step to
+  tick off. It moves aside for the message box, an open list and the field a person types in, and takes no key. A press
+  on a link to another page of Roam keeps its question in sight by itself. One question at a time.
+- **Pop out:** moves it to a window of its own, for steps on other websites. Firefox (from 151) and Chrome (from 116) on
+  a computer keep that window above all others. Closing it, or loading Roam's page again, puts the question back in
+  the page.
+- **On a phone** it is one line with the next step beside the message box, and opens with a tap.
 - **Not needed any more** declines the question, which the agent is told.
 - **Roam's check:** Roam refuses an answer that is none of the choices. The server side replaces that one check. Who may
   answer, the length (up to 4,000 characters), the deadline and the first answer winning are still checked by Roam.
@@ -54,7 +64,14 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - In Chrome a drag can't begin on a web address, as on any link: begin beside it, or press Copy.
 - The reason an agent gives is drawn by Roam: it can be selected, but an address in it is no link.
 - Without this plugin, a question with steps shows as plain text.
-- What was written or ticked and not sent is kept until the page is reloaded or this plugin is updated.
+- What was written or ticked and not sent is kept in this browser until the question is over. Another browser, and
+  another tab until its page is loaded again, doesn't have it.
+- A browser can only ask for a window to stay on top. On Linux the desktop decides: Hyprland and Sway tile it unless a
+  rule floats it. Its title begins with "Picture-in-Picture". Browsers without such windows, Safari for one, have no
+  **Pop out**.
+- Two more things it takes from Roam 1.12's insides: the mark of the message box it moves aside for, and that Roam's
+  dialogs leave live regions of the page usable, as which the panel is marked.
+- The popped out window closes when Roam's page is closed or loaded again.
 
 ## Develop
 

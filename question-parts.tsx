@@ -1,8 +1,9 @@
-import { Checkbox, CodeSnippet, CopyButton, SelectionControlAndLabel, Text } from "@earendil-works/elanor-react";
+import { Checkbox, CodeSnippet, SelectionControlAndLabel, Text } from "@earendil-works/elanor-react";
 import type { SessionId, ThingId } from "@earendil-works/pi-roam/v1";
 import { HostedView, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { ThingItem } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useState } from "react";
+import { Copy } from "./copy.tsx";
 import { messages } from "./messages.ts";
 import type { QuestionPart } from "./question-text.ts";
 import { QuestionWords } from "./question-words.tsx";
@@ -72,7 +73,7 @@ function Part({
 		case "command":
 			return (
 				<CodeSnippet
-					actions={<CopyButton aria-label={t("copyCommand")} type="button" value={part.text} />}
+					actions={<Copy aria-label={t("copyCommand")} value={part.text} />}
 					className={styles.command}
 					variant="line"
 				>

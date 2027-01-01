@@ -55,6 +55,11 @@
 	min-inline-size: 0;
 }
 
+/* What is done steps back, so that the next step stands out. */
+.parts label:has([aria-checked="true"]) {
+	color: var(--semantic-color-text-secondary);
+}
+
 .words,
 .note {
 	white-space: pre-wrap;

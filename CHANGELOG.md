@@ -1,3 +1,16 @@
+## [0.7.0]
+
+### Added
+
+- Keep in sight: a question with steps floats over Roam while a person goes where they lead. On a phone it is one line.
+- Pop out: the same in a window of its own that stays on top, for steps outside Roam.
+- A line can name a chat or workspace, which opens with a press: `[its name](its id)`.
+
+### Changed
+
+- What is ticked and written in a question is kept when the page is loaded again.
+- A web address of this Roam opens on the page itself, and keeps its question in sight.
+
 ## [0.6.0]
 
 ### Added
