@@ -1,3 +1,13 @@
+## [0.9.1]
+
+### Added
+
+- A choice's line that begins with "Why:" is the agent's reason, and stands right under the name.
+
+### Changed
+
+- Recommended is called My pick. It stands at the end of the choice's first line, in the colour of the text.
+
 ## [0.9.0]
 
 ### Changed

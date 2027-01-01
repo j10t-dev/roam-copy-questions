@@ -80,16 +80,17 @@ describe("reading a question's text", () => {
 
 describe("reading a choice", () => {
 	for (const { choice, read } of [
-		{ choice: "Green", read: { label: "Green", note: "", next: "", recommended: false } },
+		{ choice: "Green", read: { label: "Green", why: "", note: "", next: "", recommended: false } },
 		{
 			choice: "Green (recommended)\nAs the fence, but dearer.",
-			read: { label: "Green", note: "As the fence, but dearer.", next: "", recommended: true },
+			read: { label: "Green", why: "", note: "As the fence, but dearer.", next: "", recommended: true },
 		},
-		{ choice: "Green (Recommended)", read: { label: "Green", note: "", next: "", recommended: true } },
+		{ choice: "Green (Recommended)", read: { label: "Green", why: "", note: "", next: "", recommended: true } },
 		{
 			choice: "Green\nAs the fence.\nThen: I order the paint. Nothing is paid yet.",
 			read: {
 				label: "Green",
+				why: "",
 				note: "As the fence.",
 				next: "I order the paint. Nothing is paid yet.",
 				recommended: false,
@@ -97,11 +98,31 @@ describe("reading a choice", () => {
 		},
 		{
 			choice: "Green\nthen: I order the paint.\nNothing is paid yet.",
-			read: { label: "Green", note: "", next: "I order the paint.\nNothing is paid yet.", recommended: false },
+			read: {
+				label: "Green",
+				why: "",
+				note: "",
+				next: "I order the paint.\nNothing is paid yet.",
+				recommended: false,
+			},
+		},
+		{
+			choice: "Green (recommended)\nWhy: It hides dirt. I haven't seen the gate.\nDearer.\nThen: I order it.",
+			read: {
+				label: "Green",
+				why: "It hides dirt. I haven't seen the gate.",
+				note: "Dearer.",
+				next: "I order it.",
+				recommended: true,
+			},
+		},
+		{
+			choice: "Green\nDearer.\nwhy: it hides dirt",
+			read: { label: "Green", why: "it hides dirt", note: "Dearer.", next: "", recommended: false },
 		},
 		{
 			choice: "Then: order it\nThen it dries for a day.",
-			read: { label: "Then: order it", note: "Then it dries for a day.", next: "", recommended: false },
+			read: { label: "Then: order it", why: "", note: "Then it dries for a day.", next: "", recommended: false },
 		},
 	])
 		it(`GIVEN ${JSON.stringify(choice)} WHEN read THEN its label, note, what comes next and mark come apart`, () => {

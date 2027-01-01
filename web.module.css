@@ -97,9 +97,25 @@
 	color: var(--semantic-color-text-secondary);
 }
 
-.recommended {
-	margin-inline-start: var(--semantic-dimension-space-gap-small);
-	color: var(--semantic-color-text-secondary);
+/* Its words as wide as the card, so that what ends their first line stands at the card's edge. */
+.choice > :last-child {
+	flex: 1;
+}
+
+.named {
+	display: flex;
+	gap: var(--semantic-dimension-space-gap-medium);
+	justify-content: space-between;
+	overflow-wrap: anywhere;
+}
+
+.pick {
+	flex: none;
+}
+
+.why {
+	display: block;
+	overflow-wrap: anywhere;
 }
 
 .next {

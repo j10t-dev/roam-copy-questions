@@ -32,8 +32,9 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   The first line is the question, and the others stand under it. `1. …` is a step to tick off, `$ …` a command with a Copy button, and a picture shows
   in the card with a button that opens it. Steps without choices get **Done** and **It didn't work**,
   and the agent is told which steps were ticked when only some were.
-- **Choices:** one that ends in `(recommended)` is marked so. Its other lines stand under it as a note, and one that
-  begins with `Then:` says what the agent does once it is picked. The agent gets the choice as it wrote it.
+- **Choices:** one that ends in `(recommended)` is the agent's pick: "My pick" stands at the end of its first line. Of its
+  other lines, `Why: …` is the reason and stands right under the name, `Then: …` says what the agent does once it is
+  picked, and the rest is a note in grey. The agent gets the choice as it wrote it.
 - **Another chat or workspace:** `[its name](its id)` in a line is a link that opens it on the page itself.
 - **The button** says what it sends: **Send: ** and the name of the choice picked.
 - **Where a chat opens:** Roam opens every chat at its end, which can leave the heading of a tall question above the

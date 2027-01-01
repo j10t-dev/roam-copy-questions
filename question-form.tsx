@@ -123,7 +123,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 								{choices.map((choice, at) => (
 									<SelectionControlAndLabel
 										key={choice}
-										className={canAnswer ? undefined : styles.rereading}
+										className={`${styles.choice} ${canAnswer ? "" : styles.rereading}`}
 										control={
 											<Radio.Root data-coding-answer={choice} value={String(at)}>
 												<Radio.Indicator />
@@ -190,14 +190,23 @@ function withTicked(choice: string, parts: readonly QuestionPart[], ticked: Read
 	return `${choice}\nTicked: ${done.map(({ text }) => text).join("; ")}`;
 }
 
-/** A choice's label, whether the agent recommends it, and under them its note and what comes next. */
+/** A choice's name, whether and why it is the agent's pick, and under them its note and what comes next. */
 function ChoiceWords({ choice }: { readonly choice: string }) {
 	const { t } = useMessages(messages);
-	const { label, note, next, recommended } = readChoice(choice);
+	const { label, why, note, next, recommended } = readChoice(choice);
 	return (
 		<>
-			<QuestionWords text={label} />
-			{recommended && <span className={styles.recommended}>{t("recommended")}</span>}
+			<span className={styles.named}>
+				<span>
+					<QuestionWords text={label} />
+				</span>
+				{recommended && <span className={styles.pick}>{t("myPick")}</span>}
+			</span>
+			{why !== "" && (
+				<span className={styles.why}>
+					<QuestionWords text={why} />
+				</span>
+			)}
 			{note !== "" && (
 				<span className={styles.note}>
 					<QuestionWords text={note} />

@@ -68,9 +68,11 @@ function partOf(line: string): QuestionPart {
 	return { kind: "words", text: line };
 }
 
-/** Reads a choice: its first line, its note, what the agent does once it is picked, and whether it recommends it. */
+/** Reads a choice: its first line, its note, what the agent does once it is picked, and whether and why it is its pick. */
 export function readChoice(choice: string): {
 	readonly label: string;
+	/** What follows "Why:" at the start of a line; empty without one. */
+	readonly why: string;
 	readonly note: string;
 	/** What follows "Then:" at the start of a line; empty without one. */
 	readonly next: string;
@@ -78,9 +80,19 @@ export function readChoice(choice: string): {
 } {
 	const [first = "", ...rest] = choice.split("\n");
 	const label = first.replace(/\s*\(recommended\)\s*$/i, "");
-	const [note = "", next = ""] = rest.join("\n").split(/^\s*then:(.*)/ims);
-	return { label, note: note.trim(), next: next.trim(), recommended: label !== first };
+	const why = rest.find((line) => WHY.test(line));
+	const others = rest.filter((line) => line !== why).join("\n");
+	const [note = "", next = ""] = others.split(/^\s*then:(.*)/ims);
+	return {
+		label,
+		why: why?.replace(WHY, "").trim() ?? "",
+		note: note.trim(),
+		next: next.trim(),
+		recommended: label !== first,
+	};
 }
+
+const WHY = /^\s*why:/i;
 
 /**
  * A piece of a line: words, a web address, the path of a file or folder that stood in backticks, or the name of a chat
