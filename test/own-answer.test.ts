@@ -1,21 +1,32 @@
 import assert from "node:assert/strict";
-import { afterEach, describe, it } from "node:test";
+import { after, afterEach, before, describe, it } from "node:test";
 import { PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { CARD, CHOICE, FORM_REGISTERED_TWICE, INBOX, type QuestionPage, questionPage } from "./question-page.ts";
+import {
+	CARD,
+	CHOICE,
+	FORM_REGISTERED_TWICE,
+	INBOX,
+	type QuestionPage,
+	type QuestionRoam,
+	questionRoam,
+} from "./question-page.ts";
 
 const WRITTEN = 'Neither: raw wood,\nwith "two" coats of oil.';
 
 describe("answering a question in one's own words", () => {
+	let roam: QuestionRoam;
 	let page: QuestionPage;
 
+	before(async () => {
+		roam = await questionRoam();
+	});
+	after(() => roam?.close());
 	afterEach(async () => {
-		const errors = page?.browser.errors;
-		await page?.close();
-		assert.deepEqual(errors, [FORM_REGISTERED_TWICE]);
+		assert.deepEqual(await roam.leave(), [FORM_REGISTERED_TWICE]);
 	});
 
 	it("GIVEN a question with choices WHEN an answer is written in the conversation THEN the agent gets it word for word", async () => {
-		page = await questionPage();
+		page = await roam.ask();
 
 		await write(page, CARD, WRITTEN);
 		await submit(page, CARD);
@@ -24,7 +35,7 @@ describe("answering a question in one's own words", () => {
 	});
 
 	it("GIVEN an answer begun in the conversation WHEN the question is opened in the Inbox THEN it is still there, and the agent gets it", async () => {
-		page = await questionPage();
+		page = await roam.ask();
 		await write(page, CARD, WRITTEN);
 
 		await page.openInbox();
@@ -35,7 +46,7 @@ describe("answering a question in one's own words", () => {
 	});
 
 	it("GIVEN a written answer WHEN a choice is picked instead THEN the words stay and the agent gets the choice", async () => {
-		page = await questionPage();
+		page = await roam.ask();
 		await write(page, CARD, WRITTEN);
 
 		await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
@@ -46,7 +57,7 @@ describe("answering a question in one's own words", () => {
 	});
 
 	it("GIVEN the caret in the box WHEN arrow keys are pressed and then Ctrl+Enter THEN the written answer is sent", async () => {
-		page = await questionPage();
+		page = await roam.ask();
 		await write(page, CARD, WRITTEN);
 
 		await press(page, { key: "ArrowUp", windowsVirtualKeyCode: 38 });
@@ -57,7 +68,7 @@ describe("answering a question in one's own words", () => {
 	});
 
 	it("GIVEN written words and a picked choice WHEN Ctrl+Enter is pressed in the box THEN the words are sent, not the choice", async () => {
-		page = await questionPage();
+		page = await roam.ask();
 		await write(page, CARD, WRITTEN);
 		await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
 
@@ -74,7 +85,7 @@ describe("answering a question in one's own words", () => {
 		{ what: "4,000 characters", text: "a".repeat(4000), canSubmit: true },
 	])
 		it(`GIVEN ${what} in the box WHEN the person looks at Submit THEN it is ${canSubmit ? "on" : "off"}`, async () => {
-			page = await questionPage();
+			page = await roam.ask();
 
 			await write(page, CARD, text);
 
@@ -85,7 +96,7 @@ describe("answering a question in one's own words", () => {
 		});
 
 	it("GIVEN a question without choices WHEN it is answered THEN the agent gets the answer", async () => {
-		page = await questionPage({ choices: null });
+		page = await roam.ask({ choices: null });
 
 		await write(page, CARD, WRITTEN);
 		await submit(page, CARD);
@@ -94,18 +105,20 @@ describe("answering a question in one's own words", () => {
 	});
 
 	it("GIVEN a written answer was sent WHEN the question is opened in the Inbox's history THEN the answer is shown", async () => {
-		page = await questionPage();
-		await write(page, CARD, WRITTEN);
+		page = await roam.ask();
+		// Its own words: the history also holds the answers of the cases before.
+		const answer = `${WRITTEN} For the history.`;
+		await write(page, CARD, answer);
 		await submit(page, CARD);
 		await page.answerToAgent();
 
 		await page.openInbox("History");
 
-		await page.browser.wait(`document.querySelector("${INBOX}").textContent.includes(${JSON.stringify(WRITTEN)})`);
+		await page.browser.wait(`document.querySelector("${INBOX}").textContent.includes(${JSON.stringify(answer)})`);
 	});
 
 	it("GIVEN a question a plugin's own code asked WHEN it is opened THEN it has its choices and no box", async () => {
-		page = await questionPage();
+		page = await roam.ask();
 		await page.askFromPluginCode();
 
 		await page.openInbox();
@@ -115,7 +128,7 @@ describe("answering a question in one's own words", () => {
 	});
 
 	it("GIVEN a phone WHEN a long answer is written THEN the page is no wider than the screen", async () => {
-		page = await questionPage({ viewport: PHONE });
+		page = await roam.ask({ viewport: PHONE });
 
 		await write(page, CARD, `${WRITTEN} The hinges stay black, as they are today, and the latch goes too.`);
 

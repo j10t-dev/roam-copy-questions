@@ -45,7 +45,16 @@ export const CHOICE = "Green, as the fence";
 /** What Roam logs at each page load: the question's form is registered twice, by this plugin and by Roam. */
 export const FORM_REGISTERED_TWICE = "chord page: Object { kind: host, error: Object }";
 
-/** A Roam with this plugin, showing a session whose scripted agent asked its question. */
+/** A Roam with this plugin and a browser on it, for all the cases of a file. */
+export type QuestionRoam = {
+	/** Shows a new session whose scripted agent asked its question; `choices: null` has it ask for a written reply. */
+	ask(options?: { readonly choices?: readonly string[] | null; readonly viewport?: Viewport }): Promise<QuestionPage>;
+	/** Leaves the page, and answers what it logged as errors since the last time. */
+	leave(): Promise<readonly string[]>;
+	close(): Promise<void>;
+};
+
+/** A session's page, its question on it. */
 export type QuestionPage = {
 	readonly browser: Browser;
 	/** Opens the newest question of the Inbox's `tab`. */
@@ -54,28 +63,39 @@ export type QuestionPage = {
 	askFromPluginCode(): Promise<void>;
 	/** What the asking agent was told, once it was. */
 	answerToAgent(): Promise<string | undefined>;
-	close(): Promise<void>;
 };
 
-/** Opens it; `choices: null` has the agent ask for a written reply. */
-export async function questionPage({
-	choices = [CHOICE, "Dark blue"],
-	viewport = DESKTOP,
-}: {
-	readonly choices?: readonly string[] | null;
-	readonly viewport?: Viewport;
-} = {}): Promise<QuestionPage> {
+export async function questionRoam(): Promise<QuestionRoam> {
 	const folder = await mkdtemp(join(tmpdir(), "roam-copy-questions-"));
 	const page = await openPage(
 		{
 			plugins: [await copyWithoutNodeModules(folder), TEST_MODEL_PROVIDER],
 			leaveOut: ["onboarding"],
 			as: owner,
-			viewport,
+			viewport: DESKTOP,
 			colorScheme: "dark",
 		},
 		context,
 	);
+	const leave = async () => {
+		await page.browser.leave();
+		return page.browser.errors.splice(0);
+	};
+	await leave();
+	return {
+		ask: async ({ choices = [CHOICE, "Dark blue"], viewport = DESKTOP } = {}) => {
+			await page.browser.size(viewport);
+			return questionPage(page, choices);
+		},
+		leave,
+		async close() {
+			await page.close(context);
+			await rm(folder, { recursive: true, force: true });
+		},
+	};
+}
+
+async function questionPage(page: OpenedPage, choices: readonly string[] | null): Promise<QuestionPage> {
 	const { browser } = page;
 	const session = await sessionAsking(page, {
 		question: QUESTION,
@@ -124,10 +144,6 @@ export async function questionPage({
 				await until(view, (shown) => reply(shown) !== undefined, within("the reply", ctx));
 				return reply(view.value)?.answer?.text;
 			}),
-		async close() {
-			await page.close(context);
-			await rm(folder, { recursive: true, force: true });
-		},
 	};
 }
 

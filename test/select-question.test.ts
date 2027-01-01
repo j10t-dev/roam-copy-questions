@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { afterEach, beforeEach, describe, it } from "node:test";
+import { after, afterEach, before, beforeEach, describe, it } from "node:test";
 import {
 	CARD,
 	CHOICE,
@@ -7,21 +7,24 @@ import {
 	INBOX,
 	QUESTION,
 	type QuestionPage,
-	questionPage,
+	type QuestionRoam,
+	questionRoam,
 	REASON,
 } from "./question-page.ts";
 
 describe("selecting a question's text by dragging over it", () => {
+	let roam: QuestionRoam;
 	let page: QuestionPage;
 
-	beforeEach(async () => {
-		page = await questionPage();
+	before(async () => {
+		roam = await questionRoam();
 	});
-
+	after(() => roam?.close());
+	beforeEach(async () => {
+		page = await roam.ask();
+	});
 	afterEach(async () => {
-		const errors = page?.browser.errors;
-		await page?.close();
-		assert.deepEqual(errors, [FORM_REGISTERED_TWICE]);
+		assert.deepEqual(await roam.leave(), [FORM_REGISTERED_TWICE]);
 	});
 
 	it("GIVEN an open question in a conversation WHEN its words are dragged over THEN they are selected and no choice is marked", async () => {
