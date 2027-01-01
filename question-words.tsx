@@ -3,6 +3,7 @@ import { useLinks, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { PathChip } from "@earendil-works/pi-roam/v1/web/transcript";
 import { createContext, type MouseEvent, type ReactNode, use } from "react";
 import { Copy } from "./copy.tsx";
+import { leadsAway } from "./leads-away.ts";
 import { messages } from "./messages.ts";
 import { type Run, readRuns } from "./question-text.ts";
 import styles from "./web.module.css";
@@ -26,12 +27,14 @@ function RunView({ run }: { readonly run: Run }): ReactNode {
 	switch (run.kind) {
 		case "words":
 			return run.text;
-		case "place":
+		case "place": {
+			const href = links.href({ kind: "workspace", workspace: run.place });
 			return (
-				<Link href={links.href({ kind: "workspace", workspace: run.place })} onClick={leave}>
+				<Link href={href} onClick={() => leadsAway(href, location.href) && leave()}>
 					{run.text}
 				</Link>
 			);
+		}
 		case "path":
 			return (
 				<>
@@ -49,7 +52,7 @@ function RunView({ run }: { readonly run: Run }): ReactNode {
 						href={run.text}
 						onClick={(event) => {
 							stayAfterSelecting(event);
-							if (isOwn && !event.defaultPrevented) leave();
+							if (isOwn && !event.defaultPrevented && leadsAway(run.text, location.href)) leave();
 						}}
 						{...(isOwn ? {} : { rel: "noreferrer", target: "_blank" })}
 					>

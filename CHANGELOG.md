@@ -1,3 +1,9 @@
+## [0.8.1]
+
+### Fixed
+
+- A press on a step's link to the chat the person is already in no longer pins the question over it.
+
 ## [0.8.0]
 
 ### Changed
