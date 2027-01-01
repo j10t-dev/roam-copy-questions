@@ -1,3 +1,9 @@
+## [0.8.2]
+
+### Changed
+
+- A pinned question's panel steps aside while the question's own steps are on screen.
+
 ## [0.8.1]
 
 ### Fixed

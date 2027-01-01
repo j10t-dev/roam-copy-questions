@@ -39,7 +39,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   every page, also over its dialogs and after the page is loaded again, until it is answered, withdrawn or closed. What
   is ticked and written is the same there and in its card. Drag it by its top line; press that line to make it one line
   with the next step to tick off. It moves aside for the message box, an open list and the field a person types in, and
-  takes no key. A press on a link to another page of Roam pins its question by itself; one to the chat they are in doesn't. One question at a time.
+  takes no key. A press on a link to another page of Roam pins its question by itself; one to the chat they are in doesn't. While the question's own steps are on screen the pinned
+  copy steps aside, except right after **Pin** is pressed. One question at a time.
 - **Pop out:** moves it to a window of its own, for steps on other websites. Firefox (from 151) and Chrome (from 116) on
   a computer keep that window above all others. Closing it, or loading Roam's page again, puts the question back in
   the page.

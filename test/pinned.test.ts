@@ -21,7 +21,9 @@ describe("a question pinned", () => {
 	after(() => roam?.close());
 	afterEach(async () => {
 		// Kept for the page's next load, and so for the next case.
-		if (await shown(PANEL)) await page.browser.click(`${PANEL} [aria-label="Close"]`);
+		await page.browser.evaluate(
+			`Object.keys(localStorage).filter((key) => key.includes("copy-questions.pinned")).forEach((key) => localStorage.removeItem(key))`,
+		);
 		assert.deepEqual(new Set(await roam.leave()), new Set([FORM_REGISTERED_TWICE]));
 	});
 
@@ -128,6 +130,27 @@ describe("a question pinned", () => {
 		await page.browser.click(`${PANEL} [data-question-fold]`);
 
 		assert.equal(whole, 2 * (await width()));
+	});
+
+	it("GIVEN a pinned question WHEN the person comes back to its own steps THEN the copy goes while they are on screen, and is there again elsewhere and over what covers them", async () => {
+		page = await roam.ask(ASKED);
+		await pin();
+		await goHome();
+		await page.browser.wait(`document.querySelector("${PANEL}") !== null`);
+
+		await page.open(`/at/w/${page.session}`);
+
+		await page.browser.wait(`document.querySelector("${CARD} [data-question-parts]") !== null`);
+		await page.browser.wait(`document.querySelector("${PANEL}") === null`);
+		assert.equal(
+			await page.browser.evaluate(`document.querySelector("${CARD} [data-question-pin]").ariaPressed`),
+			"true",
+		);
+		await page.browser.click("[data-account]");
+		await page.browser.wait(`document.querySelector("[role=dialog]") !== null`);
+		await page.browser.wait(`document.querySelector("${PANEL}") !== null`);
+		await page.open("/");
+		await page.browser.wait(`document.querySelector("${PANEL}") !== null`);
 	});
 
 	it("GIVEN one of Roam's dialogs open over the page WHEN a step is ticked and an answer written in the panel THEN both are there and the dialog stays open", async () => {

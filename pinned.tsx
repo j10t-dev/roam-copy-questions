@@ -48,6 +48,7 @@ import { messages } from "./messages.ts";
 import { canOpenOwnWindow, followInRoam, openOwnWindow } from "./own-window.ts";
 import styles from "./pinned.module.css";
 import { readLine, readQuestion } from "./question-text.ts";
+import { useOnScreen } from "./use-on-screen.ts";
 import { type Place, usePlace } from "./use-place.ts";
 import { questionsWeb } from "./web-plugin.ts";
 
@@ -64,6 +65,12 @@ const PinnedSlot = questionsWeb.pageSlot<Pinned | null>("pinned", {
 	initial: null,
 	stored: { version: 1, schema: nullable(Pinned) },
 });
+
+/**
+ * The question whose Pin was just pressed: its panel shows at once, also beside the question itself. Else the panel is
+ * there only while the question's own steps aren't on screen.
+ */
+const JustPinnedSlot = questionsWeb.pageSlot<string | null>("just-pinned", { initial: null });
 
 /** Whether `request` is pinned, and what pins it or lets it go. */
 export function usePinned(request: RequestId): readonly [boolean, (pin: boolean) => void] {
@@ -85,6 +92,7 @@ const InPanel = createContext(false);
 export function PinButton({ request }: { readonly request: RequestId }): ReactNode {
 	const { t } = useMessages(messages);
 	const [pinned, pin] = usePinned(request);
+	const [, setJustPinned] = usePageSlot(JustPinnedSlot);
 	if (use(InPanel)) return null;
 	return (
 		<Button
@@ -94,7 +102,10 @@ export function PinButton({ request }: { readonly request: RequestId }): ReactNo
 			hierarchy="tertiary"
 			iconStart={<KeepIcon />}
 			title={t("pinHint")}
-			onClick={() => pin(!pinned)}
+			onClick={() => {
+				setJustPinned(pinned ? null : request);
+				pin(!pinned);
+			}}
 			type="button"
 		>
 			{t(pinned ? "pinned" : "pin")}
@@ -140,7 +151,13 @@ function Panel(props: PanelProps): ReactNode {
 		draft.remove();
 		setPinned(null);
 	}, [isOver, draft, setPinned]);
+	const isOnScreen = useOnScreen(pinned.request);
+	const [justPinned, setJustPinned] = usePageSlot(JustPinnedSlot);
+	useEffect(() => {
+		if (!isOnScreen) setJustPinned(null);
+	}, [isOnScreen, setJustPinned]);
 	if (isOver || (shown === undefined && !failed)) return null;
+	if (!isPopped && isOnScreen && justPinned !== pinned.request) return null;
 	const whole = <WholeQuestion request={pinned.request} state={state} />;
 	return isPopped ? (
 		<OwnWindow>{whole}</OwnWindow>

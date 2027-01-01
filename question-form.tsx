@@ -36,7 +36,7 @@ export function QuestionForm(props: Props) {
 	// While Roam rereads the question the form stays, so the box keeps its caret.
 	if (canAnswer || refreshing) return <AnswerForm {...props} />;
 	return (
-		<Stack align="stretch" className={styles.form} data-question-form="" gap="small">
+		<Stack align="stretch" className={styles.form} data-question-form={request} gap="small">
 			<QuestionParts parts={readQuestion(input.question).parts} session={session} />
 			{!compact && status === "resolved" && mine && (
 				<>
@@ -98,7 +98,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	);
 	return (
 		<LeavesPage value={() => hasSteps && pin(true)}>
-			<Form className={styles.form} data-question-form="" onFormSubmit={() => send(text)}>
+			<Form className={styles.form} data-question-form={request} onFormSubmit={() => send(text)}>
 				<Stack align="stretch" gap={compact ? "small" : "medium"}>
 					<QuestionParts
 						onTick={(ticked) => change({ ...draft, ticked: [...ticked] })}
