@@ -54,14 +54,31 @@ describe("reading a question's text", () => {
 
 describe("reading a choice", () => {
 	for (const { choice, read } of [
-		{ choice: "Green", read: { label: "Green", note: "", recommended: false } },
+		{ choice: "Green", read: { label: "Green", note: "", next: "", recommended: false } },
 		{
 			choice: "Green (recommended)\nAs the fence, but dearer.",
-			read: { label: "Green", note: "As the fence, but dearer.", recommended: true },
+			read: { label: "Green", note: "As the fence, but dearer.", next: "", recommended: true },
 		},
-		{ choice: "Green (Recommended)", read: { label: "Green", note: "", recommended: true } },
+		{ choice: "Green (Recommended)", read: { label: "Green", note: "", next: "", recommended: true } },
+		{
+			choice: "Green\nAs the fence.\nThen: I order the paint. Nothing is paid yet.",
+			read: {
+				label: "Green",
+				note: "As the fence.",
+				next: "I order the paint. Nothing is paid yet.",
+				recommended: false,
+			},
+		},
+		{
+			choice: "Green\nthen: I order the paint.\nAs the fence.",
+			read: { label: "Green", note: "As the fence.", next: "I order the paint.", recommended: false },
+		},
+		{
+			choice: "Then: order it\nThen it dries for a day.",
+			read: { label: "Then: order it", note: "Then it dries for a day.", next: "", recommended: false },
+		},
 	])
-		it(`GIVEN ${JSON.stringify(choice)} WHEN read THEN its label, note and mark come apart`, () => {
+		it(`GIVEN ${JSON.stringify(choice)} WHEN read THEN its label, note, what comes next and mark come apart`, () => {
 			assert.deepEqual(readChoice(choice), read);
 		});
 });

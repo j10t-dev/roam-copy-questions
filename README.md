@@ -32,8 +32,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   The first words are the question. `1. …` is a step to tick off, `$ …` a command with a Copy button, and a picture shows
   in the card with a button that opens it. Steps without choices get **Done** and **It didn't work**,
   and the agent is told which steps were ticked when only some were.
-- **Choices:** one that ends in `(recommended)` is marked so, and its second line stands under it as a note. The agent
-  gets the choice as it wrote it.
+- **Choices:** one that ends in `(recommended)` is marked so. Its other lines stand under it as a note, and one that
+  begins with `Then:` says what the agent does once it is picked. The agent gets the choice as it wrote it.
 - **Not needed any more** declines the question, which the agent is told.
 - **Roam's check:** Roam refuses an answer that is none of the choices. The server side replaces that one check. Who may
   answer, the length (up to 4,000 characters), the deadline and the first answer winning are still checked by Roam.

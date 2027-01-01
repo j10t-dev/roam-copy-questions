@@ -11,6 +11,7 @@ export const messages = questionsPlugin.messages({
 		sendFailed: "Couldn't send your answer. Check the request and try again.",
 		decline: "Not needed any more",
 		recommended: "Recommended",
+		next: "Then:",
 		copyCommand: "Copy the command",
 		pictureShown: "Shown with the question",
 		pictureUnseen: "Something shown with the question",

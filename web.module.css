@@ -78,3 +78,8 @@
 	margin-inline-start: var(--semantic-dimension-space-gap-small);
 	color: var(--semantic-color-text-warning);
 }
+
+.next {
+	color: var(--semantic-color-text-positive);
+	font-weight: var(--semantic-font-weight-ui-selected);
+}

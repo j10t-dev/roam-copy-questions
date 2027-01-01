@@ -192,15 +192,20 @@ function withTicked(choice: string, parts: readonly QuestionPart[], ticked: Read
 	return `${choice}\nTicked: ${done.map(({ text }) => text).join("; ")}`;
 }
 
-/** A choice's label, whether the agent recommends it, and its note under them. */
+/** A choice's label, whether the agent recommends it, and under them its note and what comes next. */
 function ChoiceWords({ choice }: { readonly choice: string }) {
 	const { t } = useMessages(messages);
-	const { label, note, recommended } = readChoice(choice);
+	const { label, note, next, recommended } = readChoice(choice);
 	return (
 		<>
 			{label}
 			{recommended && <span className={styles.recommended}>{t("recommended")}</span>}
 			{note !== "" && <span className={styles.note}>{note}</span>}
+			{next !== "" && (
+				<span className={styles.note}>
+					<span className={styles.next}>{t("next")}</span> {next}
+				</span>
+			)}
 		</>
 	);
 }

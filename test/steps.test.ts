@@ -71,12 +71,12 @@ describe("a question with steps", () => {
 		assert.equal(await browser.evaluate("document.documentElement.scrollWidth"), PHONE.width);
 	});
 
-	it("GIVEN a recommended choice with a note WHEN it is picked THEN the agent gets the choice as it wrote it", async () => {
-		const choice = "Green (recommended)\nAs the fence.";
+	it("GIVEN a recommended choice with a note and what comes next WHEN it is picked THEN each is shown and the agent gets the choice as it wrote it", async () => {
+		const choice = "Green (recommended)\nAs the fence.\nThen: I order the paint.";
 		const page = await roam.ask({ choices: [choice, "Dark blue"] });
 
 		await page.browser.wait(
-			`document.querySelector("${CARD}").textContent.includes("GreenRecommendedAs the fence.")`,
+			`document.querySelector("${CARD}").textContent.includes("GreenRecommendedAs the fence.Then: I order the paint.")`,
 		);
 		await page.browser.click(`${CARD} [data-coding-answer^="Green"]`);
 		await page.browser.click(`${CARD} button[type=submit]`);

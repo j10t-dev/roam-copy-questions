@@ -36,13 +36,26 @@ function partOf(line: string): QuestionPart {
 	return { kind: "words", text: line };
 }
 
-/** Reads a choice: its first line, what follows it, and whether the agent recommends it. */
+/** Reads a choice: its first line, its note, what the agent does once it is picked, and whether it recommends it. */
 export function readChoice(choice: string): {
 	readonly label: string;
 	readonly note: string;
+	/** From its line "Then: …"; empty without one. */
+	readonly next: string;
 	readonly recommended: boolean;
 } {
 	const [first = "", ...rest] = choice.split("\n");
 	const label = first.replace(/\s*\(recommended\)\s*$/i, "");
-	return { label, note: rest.join("\n").trim(), recommended: label !== first };
+	const next = rest.find((line) => NEXT.test(line));
+	return {
+		label,
+		note: rest
+			.filter((line) => line !== next)
+			.join("\n")
+			.trim(),
+		next: next?.replace(NEXT, "").trim() ?? "",
+		recommended: label !== first,
+	};
 }
+
+const NEXT = /^\s*then:\s*(?=\S)/i;

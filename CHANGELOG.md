@@ -1,3 +1,9 @@
+## [0.5.0]
+
+### Added
+
+- A choice's line that begins with "Then:" stands out: it says what the agent does once the choice is picked.
+
 ## [0.4.0]
 
 ### Added
