@@ -66,9 +66,10 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - Without this plugin, a question with steps shows as plain text.
 - What was written or ticked and not sent is kept in this browser until the question is over. Another browser, and
   another tab until its page is loaded again, doesn't have it.
-- A browser can only ask for a window to stay on top. On Linux the desktop decides: Hyprland and Sway tile it unless a
-  rule floats it. Its title begins with "Picture-in-Picture". Browsers without such windows, Safari for one, have no
-  **Pop out**.
+- A browser can only ask for a window to stay on top. On Linux the desktop decides, and one that tiles windows tiles this
+  one unless told otherwise. Firefox names it "Roam steps in sight — Mozilla Firefox", but only after it has opened, so
+  a rule that looks at new windows misses it; in Hyprland, float and pin it on `window.title`. Chrome names it after
+  Roam's page, "Pi Roam". Browsers without such windows, Safari for one, have no **Pop out**.
 - Two more things it takes from Roam 1.12's insides: the mark of the message box it moves aside for, and that Roam's
   dialogs leave live regions of the page usable, as which the panel is marked.
 - The popped out window closes when Roam's page is closed or loaded again.

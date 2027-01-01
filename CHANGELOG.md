@@ -1,3 +1,9 @@
+## [0.7.1]
+
+### Changed
+
+- The popped out window has a title of its own in Firefox, so that a desktop can be told to float it.
+
 ## [0.7.0]
 
 ### Added

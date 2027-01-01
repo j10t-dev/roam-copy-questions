@@ -4,8 +4,8 @@ import type { MouseEvent } from "react";
 
 const SIZE = { width: 420, height: 560 };
 
-/** What desktops know such windows by: some are set to float them and keep them in sight by this name. */
-const TITLE = "Picture-in-Picture";
+/** A name no other window has: a desktop that tiles windows can be told by it to float this one (README, "Limits"). */
+const TITLE = "Roam steps in sight";
 
 type WithOwnWindows = { readonly documentPictureInPicture?: { requestWindow(size: typeof SIZE): Promise<Window> } };
 
