@@ -1,0 +1,6 @@
+.selectable [data-reveal-border] :is(h3, p),
+.selectable [data-coding-inbox-detail] :is(h2, p),
+.selectable label:has([data-coding-answer]) {
+	-webkit-user-select: text;
+	user-select: text;
+}
