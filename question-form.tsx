@@ -13,13 +13,15 @@ import {
 } from "@earendil-works/elanor-react";
 import { checkValue, Question, type Static } from "@earendil-works/pi-roam/v1";
 import { type RequestFormProps, slotOf, useHost, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
-import { type KeyboardEvent, useEffect, useId } from "react";
+import { type KeyboardEvent, useEffect, useId, useState } from "react";
+import { ChoiceBlock, SentBlock } from "./choice-block.tsx";
+import { ChoiceWords } from "./choice-words.tsx";
 import { DraftSlot, OWN } from "./draft.ts";
 import { messages } from "./messages.ts";
 import { PinButton, usePinned } from "./pinned.tsx";
 import { QuestionParts } from "./question-parts.tsx";
 import { type QuestionPart, readChoice, readLine, readQuestion } from "./question-text.ts";
-import { LeavesPage, QuestionWords } from "./question-words.tsx";
+import { LeavesPage } from "./question-words.tsx";
 import styles from "./web.module.css";
 
 type Props = RequestFormProps<Static<typeof Question.input>, Static<typeof Question.answer>>;
@@ -28,6 +30,7 @@ type Props = RequestFormProps<Static<typeof Question.input>, Static<typeof Quest
 export function QuestionForm(props: Props) {
 	const { request, input, session, compact, status, mine, canAnswer, refreshing } = props;
 	const { t } = useMessages(messages);
+	const { parts } = readQuestion(input.question);
 	const draft = slotOf(useHost(), DraftSlot, request);
 	const isOver = status !== "open" || mine !== undefined;
 	useEffect(() => {
@@ -37,14 +40,19 @@ export function QuestionForm(props: Props) {
 	if (canAnswer || refreshing) return <AnswerForm {...props} />;
 	return (
 		<Stack align="stretch" className={styles.form} data-question-form={request} gap="small">
-			<QuestionParts parts={readQuestion(input.question).parts} session={session} />
-			{!compact && status === "resolved" && mine && (
-				<>
-					<Separator />
-					<Text>{t("answer")}</Text>
-					<Text className={styles.answer}>{mine.text}</Text>
-				</>
-			)}
+			<QuestionParts parts={parts} session={session} />
+			{!compact &&
+				status === "resolved" &&
+				mine &&
+				(isOnePress(input, parts) && input.choices?.includes(mine.text) ? (
+					<SentBlock choice={mine.text} isThere />
+				) : (
+					<>
+						<Separator />
+						<Text>{t("answer")}</Text>
+						<Text className={styles.answer}>{mine.text}</Text>
+					</>
+				))}
 		</Stack>
 	);
 }
@@ -55,7 +63,11 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const { parts } = readQuestion(input.question);
 	const choices = offered(input.choices, parts);
 	const [draft, change] = usePageSlot(DraftSlot, request);
-	const picked = draft.picked === "" && choices.length === 0 ? OWN : draft.picked;
+	const onePress = isOnePress(input, parts);
+	const picked = onePress || (draft.picked === "" && choices.length === 0) ? OWN : draft.picked;
+	// The block just pressed, until the answer is there and its question goes, or the send failed.
+	const [pressed, setPressed] = useState<string>();
+	const sent = (pending || !canAnswer) && !failed ? pressed : undefined;
 	const ticked = new Set(draft.ticked);
 	const [, pin] = usePinned(request);
 	const hasSteps = parts.some(({ kind }) => kind === "step");
@@ -76,6 +88,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 			<TextArea
 				aria-describedby={error && errorId}
 				aria-label={t(choices.length > 0 ? "ownAnswer" : "answer")}
+				className={choices.length > 0 ? styles.grows : undefined}
 				disabled={pending}
 				onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
 					// The choices' group would take these keys to move between its choices.
@@ -108,6 +121,26 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 					/>
 					{choices.length === 0 ? (
 						box
+					) : onePress ? (
+						<Stack align="stretch" gap="small">
+							{choices.map((choice) =>
+								choice === sent ? (
+									<SentBlock choice={choice} isThere={!pending} key={choice} />
+								) : (
+									<div className={canAnswer || sent !== undefined ? undefined : styles.rereading} key={choice}>
+										<ChoiceBlock
+											canSend={canAnswer && !pending}
+											choice={choice}
+											onSend={() => {
+												setPressed(choice);
+												send(choice);
+											}}
+										/>
+									</div>
+								),
+							)}
+							{takesOwnWords && box}
+						</Stack>
 					) : (
 						<Fieldset.Root
 							disabled={pending}
@@ -163,14 +196,26 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 						>
 							{t("decline")}
 						</Button>
-						<Button className={styles.send} disabled={!canSubmit} pending={pending} type="submit">
-							<span>{pending ? t("sending") : t("send", readLine(readChoice(choice).label))}</span>
+						<Button
+							className={styles.send}
+							disabled={!canSubmit}
+							pending={pending && sent === undefined}
+							type="submit"
+						>
+							<span>
+								{pending && sent === undefined ? t("sending") : t("send", readLine(readChoice(choice).label))}
+							</span>
 						</Button>
 					</Stack>
 				</Stack>
 			</Form>
 		</LeavesPage>
 	);
+}
+
+/** Whether one press on a choice answers: it is one of a few, and nothing is to be done first. */
+function isOnePress({ choices }: Props["input"], parts: readonly QuestionPart[]): boolean {
+	return choices !== undefined && parts.every(({ kind }) => kind !== "step");
 }
 
 /** The choices: the agent's, or for steps it offers none with, whether they worked. */
@@ -188,37 +233,6 @@ function withTicked(choice: string, parts: readonly QuestionPart[], ticked: Read
 	const done = steps.filter((step) => step.done);
 	if (choice === "" || done.length === 0 || done.length === steps.length) return choice;
 	return `${choice}\nTicked: ${done.map(({ text }) => text).join("; ")}`;
-}
-
-/** A choice's name, whether and why it is the agent's pick, and under them its note and what comes next. */
-function ChoiceWords({ choice }: { readonly choice: string }) {
-	const { t } = useMessages(messages);
-	const { label, why, note, next, recommended } = readChoice(choice);
-	return (
-		<>
-			<span className={styles.named}>
-				<span>
-					<QuestionWords text={label} />
-				</span>
-				{recommended && <span className={styles.pick}>{t("myPick")}</span>}
-			</span>
-			{why !== "" && (
-				<span className={styles.why}>
-					<QuestionWords text={why} />
-				</span>
-			)}
-			{note !== "" && (
-				<span className={styles.note}>
-					<QuestionWords text={note} />
-				</span>
-			)}
-			{next !== "" && (
-				<span className={styles.note}>
-					<span className={styles.next}>{t("next")}</span> <QuestionWords text={next} />
-				</span>
-			)}
-		</>
-	);
 }
 
 function isAnswer(text: string): boolean {

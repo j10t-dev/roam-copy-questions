@@ -36,6 +36,9 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   other lines, `Why: …` is the reason and stands right under the name, `Then: …` says what the agent does once it is
   picked, and the rest is a note in grey. The agent gets the choice as it wrote it.
 - **Another chat or workspace:** `[its name](its id)` in a line is a link that opens it on the page itself.
+- **One press:** where the answer is one of a few and there are no steps to do first, each choice is a block, and a press
+  on it sends it. A drag over its words selects them, and a link or Copy button in it works as anywhere. The block then
+  says "Sent" and its name until the question goes. With steps, a choice is picked first and sent with the button.
 - **The button** says what it sends: **Send: ** and the name of the choice picked.
 - **Where a chat opens:** Roam opens every chat at its end, which can leave the heading of a tall question above the
   screen. Then the chat is opened at the question instead, as a link to that message opens it. It is left alone once the

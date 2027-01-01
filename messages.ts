@@ -31,5 +31,7 @@ export const messages = questionsPlugin.messages({
 		/** `choice`: the name of the one picked; empty for none and for words of one's own. */
 		send: (choice: string) => (choice === "" ? "Send" : `Send: ${choice}`),
 		sending: "Sending…",
+		sendingChoice: (choice: string) => `Sending: ${choice}`,
+		sentChoice: (choice: string) => `Sent: ${choice}`,
 	},
 });

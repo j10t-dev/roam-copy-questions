@@ -55,7 +55,6 @@ describe("selecting a question's text by dragging over it", () => {
 
 	it("GIVEN an answered question WHEN the line with the answer is dragged over THEN it is selected", async () => {
 		await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
-		await page.browser.click(`${CARD} button[type=submit]`);
 		await page.browser.wait(`document.querySelector("[data-request-settled]") !== null`);
 		const line = await page.browser.evaluate<string>(`document.querySelector("[data-request-settled]").textContent`);
 

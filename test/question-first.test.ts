@@ -62,7 +62,7 @@ describe("a chat whose question waits", () => {
 	});
 
 	it("GIVEN choices WHEN one is picked, and then words are written THEN the button names the choice it sends, and is plain Send without one", async () => {
-		page = await roam.ask({ choices: LONG.choices });
+		page = await roam.ask({ question: "Which ring?\n1. Put both on.", choices: LONG.choices });
 		assert.equal(await button(), "Send");
 
 		await page.browser.click(`${CARD} [data-coding-answer^="A:"]`);
@@ -74,7 +74,7 @@ describe("a chat whose question waits", () => {
 
 	it("GIVEN a choice with a long name on a phone WHEN it is picked THEN its name is cut and the page is no wider than the screen", async () => {
 		const name = "The wall that holds twice the load and is a little stiffer to put on in the morning";
-		page = await roam.ask({ choices: [name, "B"], viewport: PHONE });
+		page = await roam.ask({ question: "Which ring?\n1. Put both on.", choices: [name, "B"], viewport: PHONE });
 
 		await page.browser.click(`${CARD} [data-coding-answer^="The wall"]`);
 

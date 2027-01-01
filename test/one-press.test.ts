@@ -1,0 +1,114 @@
+// A question whose answer is one of a few, with nothing to do first: each answer is a block, and one press sends it.
+
+import assert from "node:assert/strict";
+import { after, afterEach, before, describe, it } from "node:test";
+import { PHONE } from "@earendil-works/pi-roam/v1/testing";
+import {
+	CARD,
+	dragOver,
+	FORM_REGISTERED_TWICE,
+	INBOX,
+	type QuestionPage,
+	type QuestionRoam,
+	questionRoam,
+} from "./question-page.ts";
+
+const WALL = "1.6 mm wall (recommended)\nHolds twice the load.\nThen: I print it tonight.";
+const ASKED = { question: "Which wall for the ring?\nBoth fit your finger.", choices: [WALL, "1.2 mm wall\nSofter."] };
+const BLOCK = `${CARD} [role=button][data-coding-answer^="1.6"]`;
+
+describe("an answer that is one of a few", () => {
+	let roam: QuestionRoam;
+	let page: QuestionPage;
+
+	before(async () => {
+		roam = await questionRoam();
+	});
+	after(() => roam?.close());
+	afterEach(async () => {
+		assert.deepEqual(new Set(await roam.leave()), new Set([FORM_REGISTERED_TWICE]));
+	});
+
+	const isOpen = () => page.browser.evaluate<boolean>(`document.querySelector("${CARD} form") !== null`);
+	const count = (selector: string) =>
+		page.browser.evaluate<number>(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
+
+	it("GIVEN choices and no steps WHEN a block is pressed THEN the agent gets that choice as it wrote it", async () => {
+		page = await roam.ask(ASKED);
+		assert.equal(await count(`${CARD} [role=radio]`), 0);
+
+		await page.browser.click(BLOCK);
+
+		assert.equal(await page.answerToAgent(), WALL);
+	});
+
+	for (const key of ["Enter", "Space"])
+		it(`GIVEN the focus on a block WHEN ${key} is pressed THEN its choice is sent`, async () => {
+			page = await roam.ask(ASKED);
+			await page.browser.evaluate(`document.querySelector(${JSON.stringify(BLOCK)}).focus()`);
+
+			const code = key === "Enter" ? { key, code: key } : { key: " ", code: key };
+			for (const type of ["rawKeyDown", "keyUp"])
+				await page.browser.call("Input.dispatchKeyEvent", { type, ...code });
+
+			assert.equal(await page.answerToAgent(), WALL);
+		});
+
+	it("GIVEN a block WHEN its words are dragged over or the address in it is copied THEN nothing is sent", async () => {
+		page = await roam.ask({ ...ASKED, choices: ["1.6 mm wall\nHolds twice the load: https://a.example/wall", "B"] });
+
+		assert.equal(await dragOver(page, "Holds twice the load", CARD), "Holds twice the load");
+		await page.browser.click(`${BLOCK} [aria-label="Copy the address"]`);
+
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		assert.equal(await isOpen(), true);
+	});
+
+	it("GIVEN words of one's own beside the blocks WHEN they are sent THEN the agent gets them, and Send is off without any", async () => {
+		page = await roam.ask(ASKED);
+		const isOff = () =>
+			page.browser.evaluate<boolean>(`document.querySelector("${CARD} button[type=submit]").disabled`);
+		assert.equal(await isOff(), true);
+
+		await page.browser.type(`${CARD} textarea`, "Neither");
+		assert.equal(await isOff(), false);
+		await page.browser.click(`${CARD} button[type=submit]`);
+
+		assert.equal(await page.answerToAgent(), "Neither");
+	});
+
+	it("GIVEN a block pressed in the Inbox WHEN the answer is there THEN the block says what was sent, and nothing else can be pressed", async () => {
+		page = await roam.ask(ASKED);
+		await page.openInbox();
+
+		await page.browser.click(`${INBOX} [role=button][data-coding-answer^="1.6"]`);
+		assert.equal(await page.answerToAgent(), WALL);
+
+		await page.openInbox("History");
+		await page.browser.wait(
+			`[...document.querySelectorAll("${INBOX} [data-question-sent]")].some((block) => block.innerText.startsWith("Sent: 1.6 mm wall"))`,
+		);
+		assert.equal(await count(`${INBOX} [role=button][data-coding-answer]`), 0);
+	});
+
+	it("GIVEN a question with steps WHEN it has choices THEN they are picked first and sent with the button", async () => {
+		page = await roam.ask({ ...ASKED, question: "Which wall?\n1. Put both on." });
+
+		await page.browser.click(`${CARD} [data-coding-answer^="1.6"]`);
+		assert.equal(await isOpen(), true);
+		await page.browser.click(`${CARD} button[type=submit]`);
+
+		assert.equal(await page.answerToAgent(), WALL);
+	});
+
+	it("GIVEN a phone WHEN the blocks are shown THEN each is as wide as the card's text and high enough for a thumb", async () => {
+		page = await roam.ask({ ...ASKED, viewport: PHONE });
+
+		const { block, form } = await page.browser.evaluate<Record<"block" | "form", { width: number; height: number }>>(
+			`({ block: document.querySelector(${JSON.stringify(BLOCK)}).getBoundingClientRect().toJSON(), form: document.querySelector("${CARD} form").getBoundingClientRect().toJSON() })`,
+		);
+		assert.equal(block.width, form.width);
+		assert.ok(block.height >= 44);
+		assert.equal(await page.browser.evaluate("document.documentElement.scrollWidth"), PHONE.width);
+	});
+});

@@ -11,6 +11,8 @@ import {
 	questionRoam,
 } from "./question-page.ts";
 
+/** Something to do first, so that a choice is picked and then sent. */
+const WITH_A_STEP = { question: "Which colour for the gate?\n1. Look at the fence." };
 const WRITTEN = 'Neither: raw wood,\nwith "two" coats of oil.';
 
 type Key = {
@@ -56,7 +58,7 @@ describe("answering a question in one's own words", () => {
 	});
 
 	it("GIVEN a written answer WHEN a choice is picked instead THEN the words stay and the agent gets the choice", async () => {
-		page = await roam.ask();
+		page = await roam.ask(WITH_A_STEP);
 		await write(page, CARD, WRITTEN);
 
 		await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
@@ -82,7 +84,7 @@ describe("answering a question in one's own words", () => {
 		{ name: "Ctrl+Enter", key: CTRL_ENTER },
 	])
 		it(`GIVEN written words and a picked choice WHEN ${name} is pressed in the box THEN the words are sent, not the choice`, async () => {
-			page = await roam.ask();
+			page = await roam.ask(WITH_A_STEP);
 			await write(page, CARD, WRITTEN);
 			await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
 
@@ -93,7 +95,7 @@ describe("answering a question in one's own words", () => {
 		});
 
 	it("GIVEN an empty box and a picked choice WHEN Enter is pressed in the box THEN the choice is sent", async () => {
-		page = await roam.ask();
+		page = await roam.ask(WITH_A_STEP);
 		await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
 
 		await page.browser.click(`${CARD} textarea`);

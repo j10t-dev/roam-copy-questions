@@ -71,9 +71,13 @@ function isPageOfRoam(address: string): boolean {
 	return url?.origin === location.origin && /^\/(?:$|w\/|at\/)/.test(url.pathname);
 }
 
-/** A drag over the link that ends on it counts as a press too; Enter on it (`detail` 0) never is one. */
-function stayAfterSelecting(event: MouseEvent): void {
-	const selection = event.currentTarget.ownerDocument.getSelection();
-	if (event.detail > 0 && selection?.isCollapsed === false && selection.containsNode(event.currentTarget, true))
-		event.preventDefault();
+/** A drag over the link that ends on it counts as a press too. */
+function stayAfterSelecting(event: MouseEvent<HTMLElement>): void {
+	if (isSelecting(event)) event.preventDefault();
+}
+
+/** Whether a click ends a drag that selected words of the element it is on. A key's click (`detail` 0) never does. */
+export function isSelecting({ detail, currentTarget }: MouseEvent<HTMLElement>): boolean {
+	const selection = currentTarget.ownerDocument.getSelection();
+	return detail > 0 && selection?.isCollapsed === false && selection.containsNode(currentTarget, true);
 }

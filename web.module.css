@@ -29,7 +29,7 @@
 }
 
 /* The box grows with what is written. */
-.own textarea {
+.grows {
 	field-sizing: content;
 	max-block-size: 12lh;
 	resize: none;
@@ -121,4 +121,45 @@
 .next {
 	color: var(--semantic-color-text-positive);
 	font-weight: var(--semantic-font-weight-ui-selected);
+}
+
+/* An answer that one press sends: its name, and in grey what it costs and what comes of it. */
+.block,
+.sent {
+	display: block;
+	box-sizing: border-box;
+	inline-size: 100%;
+	min-block-size: 2.75rem;
+	padding: var(--semantic-dimension-space-padding-medium) var(--semantic-dimension-space-padding-large);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.block {
+	background: var(--semantic-color-background-fill-secondary);
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+.block:hover {
+	background: var(--semantic-color-background-fill-secondary-hover);
+}
+
+.block:focus-visible {
+	outline: var(--semantic-dimension-border-width-focus-halo) solid var(--semantic-color-focus-halo);
+}
+
+.block[aria-disabled="true"] {
+	opacity: var(--semantic-number-opacity-disabled);
+	cursor: default;
+}
+
+.block .next {
+	color: inherit;
+	font-weight: inherit;
+}
+
+/* Turned over: it can't be pressed again. */
+.sent {
+	color: var(--semantic-color-background-canvas);
+	background: var(--semantic-color-text-primary);
 }
