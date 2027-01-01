@@ -5,6 +5,7 @@ import { ThingItem } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type ReactNode, useState } from "react";
 import { messages } from "./messages.ts";
 import type { QuestionPart } from "./question-text.ts";
+import { QuestionWords } from "./question-words.tsx";
 import styles from "./web.module.css";
 
 /** What stands under a question: steps, commands to copy, pictures. Without `onTick` it is over: the steps are only read. */
@@ -52,9 +53,9 @@ function Part({
 	const { t } = useMessages(messages);
 	switch (part.kind) {
 		case "words":
-			return <Text className={styles.words}>{part.text}</Text>;
+			return <ReadWords text={part.text} />;
 		case "step":
-			if (onDone === undefined) return <Text className={styles.words}>{part.text}</Text>;
+			if (onDone === undefined) return <ReadWords text={part.text} />;
 			return (
 				<SelectionControlAndLabel
 					control={
@@ -63,7 +64,9 @@ function Part({
 						</Checkbox.Root>
 					}
 				>
-					{part.text}
+					<span className={styles.words}>
+						<QuestionWords text={part.text} />
+					</span>
 				</SelectionControlAndLabel>
 			);
 		case "command":
@@ -81,6 +84,14 @@ function Part({
 				<Picture inside={onDone !== undefined} session={session} thing={part.thing} />
 			);
 	}
+}
+
+function ReadWords({ text }: { readonly text: string }) {
+	return (
+		<Text className={styles.words}>
+			<QuestionWords text={text} />
+		</Text>
+	);
 }
 
 const NONE: ReadonlySet<number> = new Set();

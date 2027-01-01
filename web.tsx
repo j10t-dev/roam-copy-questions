@@ -15,13 +15,13 @@ export default defineFacet((_host, self) => {
 		title: messages.message("question"),
 		icon: ChatBubbleIcon,
 		keepDraft: true,
-		description: QuestionWords,
+		description: FirstLine,
 	});
 	pageHold(self, SelectableQuestions);
 });
 
-/** The question alone: its steps and commands stand in the form. */
-function QuestionWords({ input }: { readonly input: Static<typeof Question.input> }) {
+/** The question alone: its other lines stand in the form. */
+function FirstLine({ input }: { readonly input: Static<typeof Question.input> }) {
 	return readQuestion(input.question).question;
 }
 

@@ -17,6 +17,7 @@ import { type KeyboardEvent, useId, useState } from "react";
 import { messages } from "./messages.ts";
 import { QuestionParts } from "./question-parts.tsx";
 import { type QuestionPart, readChoice, readQuestion } from "./question-text.ts";
+import { QuestionWords } from "./question-words.tsx";
 import styles from "./web.module.css";
 
 type Props = RequestFormProps<Static<typeof Question.input>, Static<typeof Question.answer>>;
@@ -36,7 +37,7 @@ export function QuestionForm(props: Props) {
 	// While Roam rereads the question the form stays, so the box keeps its caret.
 	if (canAnswer || refreshing) return <AnswerForm {...props} />;
 	return (
-		<Stack align="stretch" gap="small">
+		<Stack align="stretch" className={styles.form} data-question-form="" gap="small">
 			<QuestionParts parts={readQuestion(input.question).parts} session={session} />
 			{!compact && status === "resolved" && mine && (
 				<>
@@ -103,7 +104,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 		</Field.Root>
 	);
 	return (
-		<Form onFormSubmit={() => send(text)}>
+		<Form className={styles.form} data-question-form="" onFormSubmit={() => send(text)}>
 			<Stack align="stretch" gap={compact ? "small" : "medium"}>
 				<QuestionParts
 					onTick={(ticked) => change({ ...draft, ticked })}
@@ -198,12 +199,16 @@ function ChoiceWords({ choice }: { readonly choice: string }) {
 	const { label, note, next, recommended } = readChoice(choice);
 	return (
 		<>
-			{label}
+			<QuestionWords text={label} />
 			{recommended && <span className={styles.recommended}>{t("recommended")}</span>}
-			{note !== "" && <span className={styles.note}>{note}</span>}
+			{note !== "" && (
+				<span className={styles.note}>
+					<QuestionWords text={note} />
+				</span>
+			)}
 			{next !== "" && (
 				<span className={styles.note}>
-					<span className={styles.next}>{t("next")}</span> {next}
+					<span className={styles.next}>{t("next")}</span> <QuestionWords text={next} />
 				</span>
 			)}
 		</>

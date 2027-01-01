@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readChoice, readQuestion } from "../question-text.ts";
+import { readChoice, readQuestion, readRuns } from "../question-text.ts";
 
 describe("reading a question's text", () => {
-	it("GIVEN plain words over several lines WHEN read THEN they are the question and nothing else", () => {
-		assert.deepEqual(readQuestion("Which colour?\n\nIt is ordered tonight."), {
-			question: "Which colour?\n\nIt is ordered tonight.",
-			parts: [],
+	it("GIVEN plain words over several lines WHEN read THEN the first line is the question and the others stand under it", () => {
+		assert.deepEqual(readQuestion("Which colour?\n\nIt is ordered tonight.\nIt dries for a day."), {
+			question: "Which colour?",
+			parts: [{ kind: "words", text: "It is ordered tonight.\nIt dries for a day." }],
 		});
 	});
 
@@ -44,6 +44,24 @@ describe("reading a question's text", () => {
 			assert.deepEqual(readQuestion(line), { question: line, parts: [] });
 		});
 
+	it("GIVEN an address and a path in the first line WHEN read THEN they stand under it too, where they can be pressed", () => {
+		assert.deepEqual(readQuestion("Is https://a.org/b right, or `docs/a.md`?\nI wrote both."), {
+			question: "Is https://a.org/b right, or `docs/a.md`?",
+			parts: [{ kind: "words", text: "https://a.org/b\n`docs/a.md`\nI wrote both." }],
+		});
+	});
+
+	it("GIVEN a picture before the words WHEN read THEN the first words are the question", () => {
+		const thing = "01a2d1af-1005-733b-8f3d-83c261b04cd8";
+		assert.deepEqual(readQuestion(`picture: ${thing}\nIs it right?\nIt is new.`), {
+			question: "Is it right?",
+			parts: [
+				{ kind: "picture", thing },
+				{ kind: "words", text: "It is new." },
+			],
+		});
+	});
+
 	it("GIVEN a text that begins with a step WHEN read THEN the step's words are the question too, so a list never shows an empty line", () => {
 		assert.deepEqual(readQuestion("1. Close the door."), {
 			question: "Close the door.",
@@ -80,5 +98,43 @@ describe("reading a choice", () => {
 	])
 		it(`GIVEN ${JSON.stringify(choice)} WHEN read THEN its label, note, what comes next and mark come apart`, () => {
 			assert.deepEqual(readChoice(choice), read);
+		});
+});
+
+describe("reading a line's addresses and paths", () => {
+	for (const { line, runs } of [
+		{ line: "Press A or B/C.", runs: [["words", "Press A or B/C."]] },
+		{
+			line: "Open https://a.ts.net:8444/w/#01a2.1VC_v?app=pi.app, then wait.",
+			runs: [
+				["words", "Open "],
+				["address", "https://a.ts.net:8444/w/#01a2.1VC_v?app=pi.app"],
+				["words", ", then wait."],
+			],
+		},
+		{
+			line: "(see https://a.org/b_(c)).",
+			runs: [
+				["words", "(see "],
+				["address", "https://a.org/b_(c)"],
+				["words", ")."],
+			],
+		},
+		{
+			line: "Look at `~/My prints/gate.3mf` and `docs/a.md`",
+			runs: [
+				["words", "Look at "],
+				["path", "~/My prints/gate.3mf"],
+				["words", " and "],
+				["path", "docs/a.md"],
+			],
+		},
+		{ line: "Run `npm run a/b` or `x`", runs: [["words", "Run `npm run a/b` or `x`"]] },
+	])
+		it(`GIVEN ${JSON.stringify(line)} WHEN read THEN each stands in its order`, () => {
+			assert.deepEqual(
+				readRuns(line).map(({ kind, text }) => [kind, text]),
+				runs,
+			);
 		});
 });

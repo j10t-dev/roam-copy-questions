@@ -29,7 +29,7 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   picture: <the id of a widget, document or board made in the asking session>
   ```
 
-  The first words are the question. `1. …` is a step to tick off, `$ …` a command with a Copy button, and a picture shows
+  The first line is the question, and the others stand under it. `1. …` is a step to tick off, `$ …` a command with a Copy button, and a picture shows
   in the card with a button that opens it. Steps without choices get **Done** and **It didn't work**,
   and the agent is told which steps were ticked when only some were.
 - **Choices:** one that ends in `(recommended)` is marked so. Its other lines stand under it as a note, and one that
@@ -37,7 +37,10 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - **Not needed any more** declines the question, which the agent is told.
 - **Roam's check:** Roam refuses an answer that is none of the choices. The server side replaces that one check. Who may
   answer, the length (up to 4,000 characters), the deadline and the first answer winning are still checked by Roam.
-- **Copying:** Roam turns text selection off for its whole page. One style rule turns it on for questions.
+- **Copying:** Roam turns text selection off for its whole page. This plugin turns it on for questions, wherever its form
+  is drawn. A drag over a step or a choice selects its words, and a press still ticks or picks it. A web address opens in
+  a new tab and has a Copy button, and so has a path in backticks, which is a file's chip where Roam knows its folder (in
+  a chat).
 
 ## Limits
 
@@ -48,6 +51,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - The server takes a written answer to every question with choices until Roam restarts, also after this plugin is turned
   off. Only the page keeps the box to questions an agent asked: a plugin's own code may count on getting a choice.
 - A question from a session the reader can't open has no box: Roam doesn't say then that an agent asked it.
+- In Chrome a drag can't begin on a web address, as on any link: begin beside it, or press Copy.
+- The reason an agent gives is drawn by Roam: it can be selected, but an address in it is no link.
 - Without this plugin, a question with steps shows as plain text.
 - What was written or ticked and not sent is kept until the page is reloaded or this plugin is updated.
 

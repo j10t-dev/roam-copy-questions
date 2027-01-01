@@ -6,6 +6,7 @@ import {
 	type Ctx,
 	BACKGROUND_CONTEXT as context,
 	idOf,
+	type KindName,
 	type PiRoamPrincipal,
 	Question,
 	type SessionId,
@@ -13,6 +14,7 @@ import {
 	ThingsList,
 	until,
 	uuidv7,
+	Workspace,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { makeWorkspace, raiseAsServer, Things } from "@earendil-works/pi-roam/v1/server";
@@ -55,12 +57,16 @@ export type QuestionRoam = {
 	}): Promise<QuestionPage>;
 	/** Leaves the page, and answers what it logged as errors since the last time. */
 	leave(): Promise<readonly string[]>;
+	/** Adds a thing of `kind` for all of this Roam, and answers the address of its page. */
+	add(kind: KindName): Promise<string>;
 	close(): Promise<void>;
 };
 
 /** A session's page, its question on it. */
 export type QuestionPage = {
 	readonly browser: Browser;
+	/** Goes to another address of the same Roam. */
+	open(address: string): Promise<void>;
 	/** Opens the newest question of the Inbox's `tab`. */
 	openInbox(tab?: "Waiting for me" | "History"): Promise<void>;
 	/** Asks the person a second question, from a plugin's own code instead of an agent. */
@@ -69,11 +75,12 @@ export type QuestionPage = {
 	answerToAgent(): Promise<string | undefined>;
 };
 
-export async function questionRoam(): Promise<QuestionRoam> {
+/** `beside`: the folders of other plugins it runs. */
+export async function questionRoam(beside: readonly string[] = []): Promise<QuestionRoam> {
 	const folder = await mkdtemp(join(tmpdir(), "roam-copy-questions-"));
 	const page = await openPage(
 		{
-			plugins: [await copyWithoutNodeModules(folder), TEST_MODEL_PROVIDER],
+			plugins: [await copyWithoutNodeModules(folder), ...beside, TEST_MODEL_PROVIDER],
 			leaveOut: ["onboarding"],
 			as: owner,
 			viewport: DESKTOP,
@@ -92,6 +99,14 @@ export async function questionRoam(): Promise<QuestionRoam> {
 			return questionPage(page, question, choices);
 		},
 		leave,
+		add: async (kind) => {
+			const workspace = await page.server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
+			return asPerson(page, async (ctx) => {
+				const at = withTicks(await ctx.get(Workspace, { workspace }), "make")!;
+				const { thing } = await at.makeThing({ kind, name: "Added", input: {} }, ctx);
+				return `/at/w/${workspace}/t/${thing}`;
+			});
+		},
 		async close() {
 			await page.close(context);
 			await rm(folder, { recursive: true, force: true });
@@ -116,6 +131,9 @@ async function questionPage(
 	await browser.settled(CARD);
 	return {
 		browser,
+		open: async (address) => {
+			await page.open(address);
+		},
 		async openInbox(tab) {
 			await browser.click("[data-coding-inbox-entry]");
 			if (tab !== undefined) {
@@ -155,6 +173,50 @@ async function questionPage(
 				return reply(view.value)?.answer?.text;
 			}),
 	};
+}
+
+/** Drags the mouse over `text` inside `within`, and answers what the browser then has selected. */
+export async function dragOver({ browser }: QuestionPage, text: string, within: string): Promise<string> {
+	const { from, to } = await browser.evaluate<
+		Record<"from" | "to", { readonly x: number; readonly y: number }>
+	>(`(async () => {
+		getSelection().removeAllRanges();
+		const texts = document.createTreeWalker(document.querySelector(${JSON.stringify(within)}), NodeFilter.SHOW_TEXT);
+		const nodes = [];
+		while (texts.nextNode()) nodes.push(texts.currentNode);
+		const start = nodes.map((node) => node.data).join("").indexOf(${JSON.stringify(text)});
+		if (start < 0) throw new Error("Nothing reads " + ${JSON.stringify(text)});
+		const words = document.createRange();
+		let before = 0;
+		for (const node of nodes) {
+			const at = (place) => place - before;
+			if (at(start) >= 0 && at(start) < node.length) words.setStart(node, at(start));
+			if (at(start + ${text.length}) > 0 && at(start + ${text.length}) <= node.length) words.setEnd(node, at(start + ${text.length}));
+			before += node.length;
+		}
+		words.startContainer.parentElement.scrollIntoView({ block: "center" });
+		// A chat may still scroll on its own.
+		for (let top, still = 0; still < 5; ) {
+			await new Promise(requestAnimationFrame);
+			const now = words.getBoundingClientRect().top;
+			still = now === top ? still + 1 : 0;
+			top = now;
+		}
+		const lines = [...words.getClientRects()].filter(({ width }) => width > 0);
+		const first = lines[0];
+		const last = lines.at(-1);
+		return {
+			from: { x: first.left + 1, y: (first.top + first.bottom) / 2 },
+			to: { x: last.right - 1, y: (last.top + last.bottom) / 2 },
+		};
+	})()`);
+	const mouse = (type: string, at: { readonly x: number; readonly y: number }, buttons: number) =>
+		browser.call("Input.dispatchMouseEvent", { type, ...at, button: "left", buttons, clickCount: 1 });
+	await mouse("mousePressed", from, 1);
+	await mouse("mouseMoved", { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }, 1);
+	await mouse("mouseMoved", to, 1);
+	await mouse("mouseReleased", to, 0);
+	return (await browser.evaluate<string>("getSelection().toString()")).trim();
 }
 
 type Shown = {

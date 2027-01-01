@@ -1,3 +1,17 @@
+## [0.6.0]
+
+### Added
+
+- Web addresses in a question open in a new tab, paths in backticks are a file's chip, and both have a Copy button.
+
+### Changed
+
+- Only a question's first line is its heading. The lines after it stand under it.
+
+### Fixed
+
+- All of a question's text can be selected, its steps too, and also where another plugin shows it, such as Your move.
+
 ## [0.5.0]
 
 ### Added

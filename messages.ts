@@ -13,6 +13,8 @@ export const messages = questionsPlugin.messages({
 		recommended: "Recommended",
 		next: "Then:",
 		copyCommand: "Copy the command",
+		copyAddress: "Copy the address",
+		copyPath: "Copy the path",
 		pictureShown: "Shown with the question",
 		pictureUnseen: "Something shown with the question",
 		submit: "Submit",

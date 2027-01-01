@@ -1,8 +1,14 @@
+/* The question and its reason are drawn by Roam, above the form: in its card, its Inbox and wherever a plugin shows one. */
 .selectable [data-reveal-border] :is(h3, p),
 .selectable [data-coding-inbox-detail] :is(h2, p),
-.selectable label:has([data-coding-answer]) {
+.selectable header:has(~ [data-question-form]) :is(h2, p),
+.form {
 	-webkit-user-select: text;
 	user-select: text;
+}
+
+.copy {
+	vertical-align: middle;
 }
 
 .own {
