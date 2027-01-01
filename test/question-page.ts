@@ -48,7 +48,11 @@ export const FORM_REGISTERED_TWICE = "chord page: Object { kind: host, error: Ob
 /** A Roam with this plugin and a browser on it, for all the cases of a file. */
 export type QuestionRoam = {
 	/** Shows a new session whose scripted agent asked its question; `choices: null` has it ask for a written reply. */
-	ask(options?: { readonly choices?: readonly string[] | null; readonly viewport?: Viewport }): Promise<QuestionPage>;
+	ask(options?: {
+		readonly question?: string;
+		readonly choices?: readonly string[] | null;
+		readonly viewport?: Viewport;
+	}): Promise<QuestionPage>;
 	/** Leaves the page, and answers what it logged as errors since the last time. */
 	leave(): Promise<readonly string[]>;
 	close(): Promise<void>;
@@ -60,7 +64,7 @@ export type QuestionPage = {
 	/** Opens the newest question of the Inbox's `tab`. */
 	openInbox(tab?: "Waiting for me" | "History"): Promise<void>;
 	/** Asks the person a second question, from a plugin's own code instead of an agent. */
-	askFromPluginCode(): Promise<void>;
+	askFromPluginCode(input?: { readonly question: string }): Promise<void>;
 	/** What the asking agent was told, once it was. */
 	answerToAgent(): Promise<string | undefined>;
 };
@@ -83,9 +87,9 @@ export async function questionRoam(): Promise<QuestionRoam> {
 	};
 	await leave();
 	return {
-		ask: async ({ choices = [CHOICE, "Dark blue"], viewport = DESKTOP } = {}) => {
+		ask: async ({ question = QUESTION, choices = [CHOICE, "Dark blue"], viewport = DESKTOP } = {}) => {
 			await page.browser.size(viewport);
-			return questionPage(page, choices);
+			return questionPage(page, question, choices);
 		},
 		leave,
 		async close() {
@@ -95,10 +99,14 @@ export async function questionRoam(): Promise<QuestionRoam> {
 	};
 }
 
-async function questionPage(page: OpenedPage, choices: readonly string[] | null): Promise<QuestionPage> {
+async function questionPage(
+	page: OpenedPage,
+	question: string,
+	choices: readonly string[] | null,
+): Promise<QuestionPage> {
 	const { browser } = page;
 	const session = await sessionAsking(page, {
-		question: QUESTION,
+		question,
 		why: REASON,
 		...(choices === null ? {} : { choices }),
 	});
@@ -119,7 +127,9 @@ async function questionPage(page: OpenedPage, choices: readonly string[] | null)
 			await browser.wait(`document.querySelector("${INBOX} h2") !== null`);
 			await browser.settled(INBOX);
 		},
-		async askFromPluginCode() {
+		async askFromPluginCode(
+			input: { question: string; choices?: string[] } = { question: QUESTION, choices: [CHOICE, "Dark blue"] },
+		) {
 			await page.server.host.root(async (ctx) => {
 				const things = await ctx.get(Things, {});
 				await raiseAsServer(
@@ -127,7 +137,7 @@ async function questionPage(page: OpenedPage, choices: readonly string[] | null)
 					Question,
 					{
 						workspace: await things.pi({}, ctx),
-						input: { question: QUESTION, choices: [CHOICE, "Dark blue"] },
+						input,
 						why: REASON,
 						by: { kind: "plugin", plugin: ids.plugin("acme.paint") },
 						to: [page.as.person],

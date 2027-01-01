@@ -15,12 +15,14 @@ import { checkValue, Question, type RequestId, type Static } from "@earendil-wor
 import { type RequestFormProps, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, useId, useState } from "react";
 import { messages } from "./messages.ts";
+import { QuestionParts } from "./question-parts.tsx";
+import { type QuestionPart, readChoice, readQuestion } from "./question-text.ts";
 import styles from "./web.module.css";
 
 type Props = RequestFormProps<Static<typeof Question.input>, Static<typeof Question.answer>>;
 
-/** `picked`: a choice by its place, `OWN`, or nothing yet. `written` stays when a choice is picked. */
-type Draft = { readonly picked: string; readonly written: string };
+/** `picked`: a choice by its place, `OWN`, or nothing yet. `written` stays when a choice is picked. `ticked`: steps done. */
+type Draft = { readonly picked: string; readonly written: string; readonly ticked: ReadonlySet<number> };
 
 const OWN = "own";
 
@@ -29,32 +31,43 @@ const drafts = new Map<RequestId, Draft>();
 
 /** Roam's question form with a box for one's own words under the choices. */
 export function QuestionForm(props: Props) {
-	const { compact, status, mine, canAnswer, refreshing } = props;
+	const { input, session, compact, status, mine, canAnswer, refreshing } = props;
 	const { t } = useMessages(messages);
-	if (!compact && !refreshing && status === "resolved" && mine)
-		return (
-			<Stack align="stretch" gap="small">
-				<Separator />
-				<Text>{t("answer")}</Text>
-				<Text className={styles.answer}>{mine.text}</Text>
-			</Stack>
-		);
 	// While Roam rereads the question the form stays, so the box keeps its caret.
-	return canAnswer || refreshing ? <AnswerForm {...props} /> : null;
+	if (canAnswer || refreshing) return <AnswerForm {...props} />;
+	return (
+		<Stack align="stretch" gap="small">
+			<QuestionParts parts={readQuestion(input.question).parts} session={session} />
+			{!compact && status === "resolved" && mine && (
+				<>
+					<Separator />
+					<Text>{t("answer")}</Text>
+					<Text className={styles.answer}>{mine.text}</Text>
+				</>
+			)}
+		</Stack>
+	);
 }
 
 function AnswerForm({ request, input, session, compact, canAnswer, pending, failed, answer, decline }: Props) {
 	const { t } = useMessages(messages);
 	const errorId = useId();
-	const choices = [...new Set(input.choices)];
-	const [draft, setDraft] = useState(
-		() => drafts.get(request) ?? { picked: choices.length > 0 ? "" : OWN, written: "" },
+	const { parts } = readQuestion(input.question);
+	const choices = offered(input.choices, parts);
+	const [draft, setDraft] = useState<Draft>(
+		() => drafts.get(request) ?? { picked: choices.length > 0 ? "" : OWN, written: "", ticked: new Set() },
 	);
 	const change = (next: Draft) => {
 		drafts.set(request, next);
 		setDraft(next);
 	};
-	const text = draft.picked === OWN ? draft.written : (choices[Number(draft.picked || Number.NaN)] ?? "");
+	const choice = choices[Number(draft.picked || Number.NaN)] ?? "";
+	const text =
+		draft.picked === OWN
+			? draft.written
+			: input.choices === undefined
+				? withTicked(choice, parts, draft.ticked)
+				: choice;
 	const canSubmit = canAnswer && isAnswer(text);
 	const tooLong = canAnswer && text.trim() !== "" && !canSubmit;
 	// The draft stays: a send can fail, and an answered question no longer shows this form.
@@ -63,7 +76,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	};
 	const error = tooLong ? t("tooLong") : canAnswer && failed ? t("sendFailed") : undefined;
 	// A question without a session is a plugin's own code's, which may count on getting one of its choices.
-	const takesOwnWords = choices.length === 0 || session !== undefined;
+	const takesOwnWords = input.choices === undefined || session !== undefined;
 	const box = (
 		<Field.Root className={styles.box} invalid={tooLong}>
 			<TextArea
@@ -82,7 +95,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 					change({ ...draft, picked: OWN });
 					send(draft.written);
 				}}
-				onValueChange={(written) => change({ picked: OWN, written })}
+				onValueChange={(written) => change({ ...draft, picked: OWN, written })}
 				placeholder={t(choices.length > 0 ? "ownAnswerPlaceholder" : "answer")}
 				rows={choices.length > 0 ? 1 : compact ? 2 : 4}
 				value={draft.written}
@@ -92,6 +105,12 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	return (
 		<Form onFormSubmit={() => send(text)}>
 			<Stack align="stretch" gap={compact ? "small" : "medium"}>
+				<QuestionParts
+					onTick={(ticked) => change({ ...draft, ticked })}
+					parts={parts}
+					session={session}
+					ticked={draft.ticked}
+				/>
 				{choices.length === 0 ? (
 					box
 				) : (
@@ -116,7 +135,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 										</Radio.Root>
 									}
 								>
-									{choice}
+									<ChoiceWords choice={choice} />
 								</SelectionControlAndLabel>
 							))}
 							{takesOwnWords && (
@@ -153,6 +172,36 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 				</Stack>
 			</Stack>
 		</Form>
+	);
+}
+
+/** The choices: the agent's, or for steps it offers none with, whether they worked. */
+function offered(choices: readonly string[] | undefined, parts: readonly QuestionPart[]): readonly string[] {
+	if (choices !== undefined) return [...new Set(choices)];
+	return parts.some(({ kind }) => kind === "step") ? DONE_OR_NOT : [];
+}
+
+/** What the agent is told, so in its language. */
+const DONE_OR_NOT = ["Done", "It didn't work"];
+
+/** `choice` with the steps ticked, where only some are: how far the person got, or which one they meant. */
+function withTicked(choice: string, parts: readonly QuestionPart[], ticked: ReadonlySet<number>): string {
+	const steps = parts.flatMap((part, at) => (part.kind === "step" ? [{ text: part.text, done: ticked.has(at) }] : []));
+	const done = steps.filter((step) => step.done);
+	if (choice === "" || done.length === 0 || done.length === steps.length) return choice;
+	return `${choice}\nTicked: ${done.map(({ text }) => text).join("; ")}`;
+}
+
+/** A choice's label, whether the agent recommends it, and its note under them. */
+function ChoiceWords({ choice }: { readonly choice: string }) {
+	const { t } = useMessages(messages);
+	const { label, note, recommended } = readChoice(choice);
+	return (
+		<>
+			{label}
+			{recommended && <span className={styles.recommended}>{t("recommended")}</span>}
+			{note !== "" && <span className={styles.note}>{note}</span>}
+		</>
 	);
 }
 

@@ -1,7 +1,7 @@
 # Copy questions
 
-Lets a person answer an agent's question in their own words, also when it offers choices, and copy the question's text.
-It works wherever Roam shows its question card: in a conversation, in the Inbox and in other plugins' lists.
+Lets a person answer an agent's question in their own words, also when it offers choices, and lets a question carry steps
+to tick off, commands to copy and a picture. It works wherever Roam shows its question card: in a conversation, in the Inbox and in other plugins' lists.
 
 ![A question with two choices, and a written answer in the box under them](docs/box.png)
 
@@ -19,6 +19,22 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - **Keys in the box:** Enter sends what is written there, or the picked choice while the box is empty. Shift+Enter adds
   a line. On a touch screen Enter adds a line, as in Roam's own message box, and Submit sends. Ctrl+Enter (Cmd+Enter on
   a Mac) sends everywhere.
+- **Steps, commands, pictures:** the agent asks with Roam's own tool, and the form reads the question's lines:
+
+  ```text
+  Does the new build start?
+  1. Open a terminal.
+  2. Run this:
+  $ pi-roam --version
+  picture: <the id of a widget, document or board made in the asking session>
+  ```
+
+  The first words are the question. `1. …` is a step to tick off, `$ …` a command with a Copy button, and a picture shows
+  in the card with a button that opens it. Steps without choices get **Done** and **It didn't work**,
+  and the agent is told which steps were ticked when only some were.
+- **Choices:** one that ends in `(recommended)` is marked so, and its second line stands under it as a note. The agent
+  gets the choice as it wrote it.
+- **Not needed any more** declines the question, which the agent is told.
 - **Roam's check:** Roam refuses an answer that is none of the choices. The server side replaces that one check. Who may
   answer, the length (up to 4,000 characters), the deadline and the first answer winning are still checked by Roam.
 - **Copying:** Roam turns text selection off for its whole page. One style rule turns it on for questions.
@@ -32,7 +48,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - The server takes a written answer to every question with choices until Roam restarts, also after this plugin is turned
   off. Only the page keeps the box to questions an agent asked: a plugin's own code may count on getting a choice.
 - A question from a session the reader can't open has no box: Roam doesn't say then that an agent asked it.
-- What was written and not sent is kept until the page is reloaded or this plugin is updated.
+- Without this plugin, a question with steps shows as plain text.
+- What was written or ticked and not sent is kept until the page is reloaded or this plugin is updated.
 
 ## Develop
 

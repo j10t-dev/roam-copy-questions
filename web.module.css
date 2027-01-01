@@ -42,3 +42,39 @@
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
+
+.parts {
+	display: grid;
+	gap: var(--semantic-dimension-space-gap-small);
+	min-inline-size: 0;
+}
+
+.words,
+.note {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+/* Elanor shows a snippet's Copy only under the pointer. */
+.command {
+	--semantic-number-opacity-hidden: 1;
+}
+
+.picture {
+	display: flex;
+	flex-direction: column;
+	block-size: 18rem;
+	overflow: auto;
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	border-radius: var(--semantic-dimension-radius-medium);
+}
+
+.note {
+	display: block;
+	color: var(--semantic-color-text-secondary);
+}
+
+.recommended {
+	margin-inline-start: var(--semantic-dimension-space-gap-small);
+	color: var(--semantic-color-text-warning);
+}

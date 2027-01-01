@@ -1,3 +1,14 @@
+## [0.4.0]
+
+### Added
+
+- A question can hold steps to tick off, commands to copy and a picture, and a choice a note and a recommendation.
+- Steps without choices have the answers Done and It didn't work.
+
+### Changed
+
+- Decline is called Not needed any more.
+
 ## [0.3.0]
 
 ### Changed
