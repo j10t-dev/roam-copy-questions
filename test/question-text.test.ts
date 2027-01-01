@@ -70,8 +70,8 @@ describe("reading a choice", () => {
 			},
 		},
 		{
-			choice: "Green\nthen: I order the paint.\nAs the fence.",
-			read: { label: "Green", note: "As the fence.", next: "I order the paint.", recommended: false },
+			choice: "Green\nthen: I order the paint.\nNothing is paid yet.",
+			read: { label: "Green", note: "", next: "I order the paint.\nNothing is paid yet.", recommended: false },
 		},
 		{
 			choice: "Then: order it\nThen it dries for a day.",

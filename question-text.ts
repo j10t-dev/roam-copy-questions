@@ -40,22 +40,12 @@ function partOf(line: string): QuestionPart {
 export function readChoice(choice: string): {
 	readonly label: string;
 	readonly note: string;
-	/** From its line "Then: …"; empty without one. */
+	/** What follows "Then:" at the start of a line; empty without one. */
 	readonly next: string;
 	readonly recommended: boolean;
 } {
 	const [first = "", ...rest] = choice.split("\n");
 	const label = first.replace(/\s*\(recommended\)\s*$/i, "");
-	const next = rest.find((line) => NEXT.test(line));
-	return {
-		label,
-		note: rest
-			.filter((line) => line !== next)
-			.join("\n")
-			.trim(),
-		next: next?.replace(NEXT, "").trim() ?? "",
-		recommended: label !== first,
-	};
+	const [note = "", next = ""] = rest.join("\n").split(/^\s*then:(.*)/ims);
+	return { label, note: note.trim(), next: next.trim(), recommended: label !== first };
 }
-
-const NEXT = /^\s*then:\s*(?=\S)/i;
