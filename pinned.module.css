@@ -1,4 +1,4 @@
-.keep {
+.pin {
 	margin-inline-end: auto;
 }
 
@@ -9,7 +9,7 @@
 	display: flex;
 	flex-direction: column;
 	box-sizing: border-box;
-	inline-size: min(26rem, calc(100vw - 24px));
+	inline-size: clamp(26rem, 34vw, 52rem);
 	max-block-size: min(44rem, 75dvh);
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-primary);
@@ -17,6 +17,10 @@
 	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
 	border-radius: var(--semantic-dimension-radius-medium);
 	box-shadow: var(--semantic-shadow-popup);
+}
+
+.panel[data-small] {
+	inline-size: 26rem;
 }
 
 .head {
@@ -78,7 +82,8 @@
 }
 
 @media (width < 48rem) {
-	.panel {
+	.panel,
+	.panel[data-small] {
 		inline-size: calc(100vw - 24px);
 	}
 }

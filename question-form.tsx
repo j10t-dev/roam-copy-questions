@@ -15,8 +15,8 @@ import { checkValue, Question, type Static } from "@earendil-works/pi-roam/v1";
 import { type RequestFormProps, slotOf, useHost, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, useEffect, useId } from "react";
 import { DraftSlot, OWN } from "./draft.ts";
-import { KeepInSight, useInSight } from "./in-sight.tsx";
 import { messages } from "./messages.ts";
+import { PinButton, usePinned } from "./pinned.tsx";
 import { QuestionParts } from "./question-parts.tsx";
 import { type QuestionPart, readChoice, readQuestion } from "./question-text.ts";
 import { LeavesPage, QuestionWords } from "./question-words.tsx";
@@ -57,7 +57,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const [draft, change] = usePageSlot(DraftSlot, request);
 	const picked = draft.picked === "" && choices.length === 0 ? OWN : draft.picked;
 	const ticked = new Set(draft.ticked);
-	const [, keep] = useInSight(request);
+	const [, pin] = usePinned(request);
 	const hasSteps = parts.some(({ kind }) => kind === "step");
 	const choice = choices[Number(picked || Number.NaN)] ?? "";
 	const text =
@@ -97,7 +97,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 		</Field.Root>
 	);
 	return (
-		<LeavesPage value={() => hasSteps && keep(true)}>
+		<LeavesPage value={() => hasSteps && pin(true)}>
 			<Form className={styles.form} data-question-form="" onFormSubmit={() => send(text)}>
 				<Stack align="stretch" gap={compact ? "small" : "medium"}>
 					<QuestionParts
@@ -153,7 +153,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 						</Notice.Root>
 					)}
 					<Stack align="center" direction="row" className={styles.buttons} gap="small" wrap="wrap">
-						{hasSteps && <KeepInSight request={request} />}
+						{hasSteps && <PinButton request={request} />}
 						<Button
 							data-question-decline=""
 							disabled={pending || !canAnswer}

@@ -1,3 +1,11 @@
+## [0.8.0]
+
+### Changed
+
+- Keep in sight is called Pin.
+- A pinned question is twice as wide where the window has room, and so is its own window wider.
+- Its top line says "Step 1 of 3".
+
 ## [0.7.1]
 
 ### Changed

@@ -1,4 +1,4 @@
-// A question kept in sight: a panel over Roam that stays while the person goes where its steps lead.
+// A question pinned: a panel over Roam that stays while the person goes where its steps lead.
 
 import { Button, Checkbox, IconButton, Link } from "@earendil-works/elanor-react";
 import {
@@ -44,102 +44,104 @@ import {
 	useState,
 } from "react";
 import { DraftSlot } from "./draft.ts";
-import styles from "./in-sight.module.css";
 import { messages } from "./messages.ts";
 import { canOpenOwnWindow, followInRoam, openOwnWindow } from "./own-window.ts";
+import styles from "./pinned.module.css";
 import { readLine, readQuestion } from "./question-text.ts";
 import { type Place, usePlace } from "./use-place.ts";
 import { questionsWeb } from "./web-plugin.ts";
 
-/** The question kept in sight. `at`: where the person put its panel; the window's lower right corner until then. */
-// Cast: an id this page kept; one that names nothing any more is let go.
-const InSight = obj({
+/** The question pinned. `at`: where the person put its panel; the window's lower right corner until then. */
+// Cast: an id this page pinned; one that names nothing any more is let go.
+const Pinned = obj({
 	request: str() as Schema<RequestId>,
 	small: bool(),
 	at: nullable(obj({ left: int(), top: int() })),
 });
-type InSight = Static<typeof InSight>;
+type Pinned = Static<typeof Pinned>;
 
-const InSightSlot = questionsWeb.pageSlot<InSight | null>("in-sight", {
+const PinnedSlot = questionsWeb.pageSlot<Pinned | null>("pinned", {
 	initial: null,
-	stored: { version: 1, schema: nullable(InSight) },
+	stored: { version: 1, schema: nullable(Pinned) },
 });
 
-/** Whether `request` is kept in sight, and what keeps it there or lets it go. */
-export function useInSight(request: RequestId): readonly [boolean, (keep: boolean) => void] {
-	const [kept, setKept] = usePageSlot(InSightSlot);
+/** Whether `request` is pinned, and what pins it or lets it go. */
+export function usePinned(request: RequestId): readonly [boolean, (pin: boolean) => void] {
+	const [pinned, setPinned] = usePageSlot(PinnedSlot);
 	const isPhone = useNarrowViewport();
-	const isKept = kept?.request === request;
+	const isPinned = pinned?.request === request;
 	return [
-		isKept,
+		isPinned,
 		// On a phone it starts as one line, and is one again after each press that leads elsewhere: whole, it hides the page.
-		(keep) => setKept(keep ? { request, small: isPhone || (isKept && kept.small), at: kept?.at ?? null } : null),
+		(pin) =>
+			setPinned(pin ? { request, small: isPhone || (isPinned && pinned.small), at: pinned?.at ?? null } : null),
 	];
 }
 
 /** Whether what draws is in the panel itself. */
 const InPanel = createContext(false);
 
-/** The button on a question that keeps it in sight. */
-export function KeepInSight({ request }: { readonly request: RequestId }): ReactNode {
+/** The button on a question that pins it. */
+export function PinButton({ request }: { readonly request: RequestId }): ReactNode {
 	const { t } = useMessages(messages);
-	const [kept, keep] = useInSight(request);
+	const [pinned, pin] = usePinned(request);
 	if (use(InPanel)) return null;
 	return (
 		<Button
-			aria-pressed={kept}
-			className={styles.keep}
-			data-question-keep=""
+			aria-pressed={pinned}
+			className={styles.pin}
+			data-question-pin=""
 			hierarchy="tertiary"
 			iconStart={<KeepIcon />}
-			onClick={() => keep(!kept)}
+			title={t("pinHint")}
+			onClick={() => pin(!pinned)}
 			type="button"
 		>
-			{t(kept ? "inSight" : "keepInSight")}
+			{t(pinned ? "pinned" : "pin")}
 		</Button>
 	);
 }
 
-/** The panel, on every page while a question is kept, or the window of its own it was popped out to. */
-export function InSightPanel(): ReactNode {
-	const [kept, setKept] = usePageSlot(InSightSlot);
+/** The panel, on every page while a question is pinned, or the window of its own it was popped out to. */
+export function PinnedPanel(): ReactNode {
+	const [pinned, setPinned] = usePageSlot(PinnedSlot);
 	const [popped, setPopped] = useState<Window>();
-	const request = kept?.request;
+	const request = pinned?.request;
 	// Also when this code goes: nothing would draw in that window any more.
 	useEffect(() => (request === undefined ? popped?.close() : () => popped?.close()), [request, popped]);
-	if (kept === null) return null;
+	if (pinned === null) return null;
 	const panel = (
 		<Panel
 			isPopped={popped !== undefined}
-			kept={kept}
-			key={kept.request}
+			pinned={pinned}
+			key={pinned.request}
 			onPopOut={() => void openOwnWindow(() => setPopped(undefined)).then(setPopped)}
-			setKept={setKept}
+			setPinned={setPinned}
 		/>
 	);
 	return createPortal(panel, (popped ?? window).document.body);
 }
 
 type PanelProps = {
-	readonly kept: InSight;
-	readonly setKept: (kept: InSight | null) => void;
+	readonly pinned: Pinned;
+	readonly setPinned: (pinned: Pinned | null) => void;
 	readonly isPopped: boolean;
 	readonly onPopOut: () => void;
 };
 
 function Panel(props: PanelProps): ReactNode {
-	const { kept, setKept, isPopped } = props;
-	const state = useRequest(kept.request);
-	const draft = slotOf(useHost(), DraftSlot, kept.request);
+	const { pinned, setPinned, isPopped } = props;
+	const state = useRequest(pinned.request);
+	const draft = slotOf(useHost(), DraftSlot, pinned.request);
 	const { shown, unavailable, failed } = state;
 	const isOver = unavailable || (shown !== undefined && !isOpen(shown));
 	useEffect(() => {
 		if (!isOver) return;
 		draft.remove();
-		setKept(null);
-	}, [isOver, draft, setKept]);
+		setPinned(null);
+	}, [isOver, draft, setPinned]);
 	if (isOver || (shown === undefined && !failed)) return null;
-	const whole = <WholeQuestion request={kept.request} state={state} />;
+	const whole = <WholeQuestion request={pinned.request} state={state} />;
 	return isPopped ? (
 		<OwnWindow>{whole}</OwnWindow>
 	) : (
@@ -161,8 +163,8 @@ function OwnWindow({ children }: { readonly children: ReactNode }): ReactNode {
 }
 
 function FloatingPanel({
-	kept,
-	setKept,
+	pinned,
+	setPinned,
 	onPopOut,
 	shown,
 	children,
@@ -170,35 +172,35 @@ function FloatingPanel({
 	const { t } = useMessages(messages);
 	const isPhone = useNarrowViewport();
 	const panel = useRef<HTMLElement>(null);
-	const place = usePlace(panel, isPhone ? null : kept.at, kept.small);
+	const place = usePlace(panel, isPhone ? null : pinned.at, pinned.small);
 	const handle = useHandle(panel, {
-		onPut: (at) => setKept({ ...kept, at }),
-		onPress: () => setKept({ ...kept, small: !kept.small }),
+		onPut: (at) => setPinned({ ...pinned, at }),
+		onPress: () => setPinned({ ...pinned, small: !pinned.small }),
 	});
 	return (
 		// Live regions are what Roam's dialogs leave usable while they are open; `off`: nothing is read out.
 		<section
-			aria-label={t("inSight")}
+			aria-label={t("pinned")}
 			aria-live="off"
 			className={styles.panel}
-			data-question-in-sight=""
-			data-small={kept.small ? "" : undefined}
+			data-question-pinned=""
+			data-small={pinned.small ? "" : undefined}
 			ref={panel}
 			style={place}
 		>
 			<div className={styles.head}>
 				<div className={styles.handle} data-question-handle="" {...handle}>
-					{shown && <Progress request={kept.request} small={kept.small} view={shown} />}
+					{shown && <Progress request={pinned.request} small={pinned.small} view={shown} />}
 				</div>
 				<IconButton
-					aria-expanded={!kept.small}
-					aria-label={t(kept.small ? "showAll" : "showNextOnly")}
+					aria-expanded={!pinned.small}
+					aria-label={t(pinned.small ? "showAll" : "showNextOnly")}
 					data-question-fold=""
 					density="compact"
 					hierarchy="tertiary"
-					onClick={() => setKept({ ...kept, small: !kept.small })}
+					onClick={() => setPinned({ ...pinned, small: !pinned.small })}
 				>
-					{kept.small ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+					{pinned.small ? <ExpandLessIcon /> : <ExpandMoreIcon />}
 				</IconButton>
 				{canOpenOwnWindow() && (
 					<IconButton
@@ -212,11 +214,11 @@ function FloatingPanel({
 						<OpenInNewIcon />
 					</IconButton>
 				)}
-				<IconButton aria-label={t("close")} density="compact" hierarchy="tertiary" onClick={() => setKept(null)}>
+				<IconButton aria-label={t("close")} density="compact" hierarchy="tertiary" onClick={() => setPinned(null)}>
 					<CloseIcon />
 				</IconButton>
 			</div>
-			{(!kept.small || shown === undefined) && <div className={styles.body}>{children}</div>}
+			{(!pinned.small || shown === undefined) && <div className={styles.body}>{children}</div>}
 		</section>
 	);
 }
@@ -230,7 +232,7 @@ function WholeQuestion({
 	readonly state: ReturnType<typeof useRequest>;
 }): ReactNode {
 	const { t } = useMessages(messages);
-	const [, keep] = useInSight(request);
+	const [, pin] = usePinned(request);
 	const asked = state.shown && whereAsked(state.shown);
 	return (
 		<InPanel value={true}>
@@ -239,7 +241,7 @@ function WholeQuestion({
 					asked && (
 						<TranscriptEntryLink {...asked}>
 							{(href) => (
-								<Link href={href} onClick={() => keep(true)}>
+								<Link href={href} onClick={() => pin(true)}>
 									{t("toChat")}
 								</Link>
 							)}

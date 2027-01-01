@@ -2,10 +2,10 @@
 
 import type { MouseEvent } from "react";
 
-const SIZE = { width: 420, height: 560 };
+const SIZE = { width: 640, height: 560 };
 
 /** A name no other window has: a desktop that tiles windows can be told by it to float this one (README, "Limits"). */
-const TITLE = "Roam steps in sight";
+const TITLE = "Roam pinned steps";
 
 type WithOwnWindows = { readonly documentPictureInPicture?: { requestWindow(size: typeof SIZE): Promise<Window> } };
 

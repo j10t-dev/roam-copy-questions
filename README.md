@@ -35,11 +35,11 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - **Choices:** one that ends in `(recommended)` is marked so. Its other lines stand under it as a note, and one that
   begins with `Then:` says what the agent does once it is picked. The agent gets the choice as it wrote it.
 - **Another chat or workspace:** `[its name](its id)` in a line is a link that opens it on the page itself.
-- **Keep in sight** ([picture](docs/in-sight.png)): a question with steps has this button. The question then floats over Roam on every page, also over
-  its dialogs and after the page is loaded again, until it is answered, withdrawn or closed. What is ticked and written
-  is the same there and in its card. Drag it by its top line; press that line to make it one line with the next step to
-  tick off. It moves aside for the message box, an open list and the field a person types in, and takes no key. A press
-  on a link to another page of Roam keeps its question in sight by itself. One question at a time.
+- **Pin** ([picture](docs/pinned.png)): a question with steps has this button. The question then floats over Roam on
+  every page, also over its dialogs and after the page is loaded again, until it is answered, withdrawn or closed. What
+  is ticked and written is the same there and in its card. Drag it by its top line; press that line to make it one line
+  with the next step to tick off. It moves aside for the message box, an open list and the field a person types in, and
+  takes no key. A press on a link to another page of Roam pins its question by itself. One question at a time.
 - **Pop out:** moves it to a window of its own, for steps on other websites. Firefox (from 151) and Chrome (from 116) on
   a computer keep that window above all others. Closing it, or loading Roam's page again, puts the question back in
   the page.
@@ -67,7 +67,7 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - What was written or ticked and not sent is kept in this browser until the question is over. Another browser, and
   another tab until its page is loaded again, doesn't have it.
 - A browser can only ask for a window to stay on top. On Linux the desktop decides, and one that tiles windows tiles this
-  one unless told otherwise. Firefox names it "Roam steps in sight — Mozilla Firefox", but only after it has opened, so
+  one unless told otherwise. Firefox names it "Roam pinned steps — Mozilla Firefox", but only after it has opened, so
   a rule that looks at new windows misses it; in Hyprland, float and pin it on `window.title`. Chrome names it after
   Roam's page, "Pi Roam". Browsers without such windows, Safari for one, have no **Pop out**.
 - Two more things it takes from Roam 1.12's insides: the mark of the message box it moves aside for, and that Roam's
