@@ -28,7 +28,8 @@ export const messages = questionsPlugin.messages({
 		pinHint: "Keeps these steps on screen while you go elsewhere",
 		step: (at: number, of: number) => `Step ${at} of ${of}`,
 		allDone: "All done. Open it to answer.",
-		submit: "Submit",
-		submitting: "Submitting…",
+		/** `choice`: the name of the one picked; empty for none and for words of one's own. */
+		send: (choice: string) => (choice === "" ? "Send" : `Send: ${choice}`),
+		sending: "Sending…",
 	},
 });

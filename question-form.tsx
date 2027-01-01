@@ -18,7 +18,7 @@ import { DraftSlot, OWN } from "./draft.ts";
 import { messages } from "./messages.ts";
 import { PinButton, usePinned } from "./pinned.tsx";
 import { QuestionParts } from "./question-parts.tsx";
-import { type QuestionPart, readChoice, readQuestion } from "./question-text.ts";
+import { type QuestionPart, readChoice, readLine, readQuestion } from "./question-text.ts";
 import { LeavesPage, QuestionWords } from "./question-words.tsx";
 import styles from "./web.module.css";
 
@@ -163,8 +163,8 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 						>
 							{t("decline")}
 						</Button>
-						<Button disabled={!canSubmit} pending={pending} type="submit">
-							{t(pending ? "submitting" : "submit")}
+						<Button className={styles.send} disabled={!canSubmit} pending={pending} type="submit">
+							<span>{pending ? t("sending") : t("send", readLine(readChoice(choice).label))}</span>
 						</Button>
 					</Stack>
 				</Stack>

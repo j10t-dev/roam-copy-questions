@@ -47,6 +47,9 @@ export const CHOICE = "Green, as the fence";
 /** What Roam logs at each page load: the question's form is registered twice, by this plugin and by Roam. */
 export const FORM_REGISTERED_TWICE = "chord page: Object { kind: host, error: Object }";
 
+/** Roam's advice about a component that hadn't drawn what it reads when its page was left: no error. */
+const LEFT_WHILE_LOADING = /warning: pi-roam: .* but never uses it/;
+
 /** A Roam with this plugin and a browser on it, for all the cases of a file. */
 export type QuestionRoam = {
 	/** Shows a new session whose scripted agent asked its question; `choices: null` has it ask for a written reply. */
@@ -92,7 +95,7 @@ export async function questionRoam(beside: readonly string[] = []): Promise<Ques
 	);
 	const leave = async () => {
 		await page.browser.leave();
-		return page.browser.errors.splice(0);
+		return page.browser.errors.splice(0).filter((error) => !LEFT_WHILE_LOADING.test(error));
 	};
 	await leave();
 	return {

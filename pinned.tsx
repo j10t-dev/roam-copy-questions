@@ -14,7 +14,6 @@ import {
 	type Static,
 	str,
 } from "@earendil-works/pi-roam/v1";
-import { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import {
 	CloseIcon,
 	createPortal,
@@ -32,7 +31,6 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { TranscriptEntryLink } from "@earendil-works/pi-roam/v1/web/transcript";
 import {
-	type ComponentProps,
 	createContext,
 	type MouseEvent,
 	type PointerEvent,
@@ -51,6 +49,7 @@ import { readLine, readQuestion } from "./question-text.ts";
 import { useOnScreen } from "./use-on-screen.ts";
 import { type Place, usePlace } from "./use-place.ts";
 import { questionsWeb } from "./web-plugin.ts";
+import { whereAsked } from "./where-asked.ts";
 
 /** The question pinned. `at`: where the person put its panel; the window's lower right corner until then. */
 // Cast: an id this page pinned; one that names nothing any more is let go.
@@ -275,18 +274,6 @@ function WholeQuestion({
 		</InPanel>
 	);
 }
-
-/** The message that asked, as links name it. */
-function whereAsked({ conversation: asked }: RequestView): Omit<Asked, "children"> | undefined {
-	if (asked?.entry === undefined) return undefined;
-	const { session, key: conversation } = asked;
-	const entry = Number(asked.entry);
-	if (checkValue(ConversationKey, conversation) !== undefined || !Number.isSafeInteger(entry)) return undefined;
-	// Casts: both are checked just above.
-	return { session, conversation: conversation as Asked["conversation"], entry: entry as Asked["entry"] };
-}
-
-type Asked = ComponentProps<typeof TranscriptEntryLink>;
 
 /** Which step comes next, and while the panel is small its words, to tick off. */
 function Progress({

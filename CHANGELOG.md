@@ -1,3 +1,11 @@
+## [0.9.0]
+
+### Changed
+
+- A chat whose waiting question is taller than the screen opens at its heading, not at its foot.
+- The button that answers is called Send, and names the choice it sends.
+- Recommended is grey: yellow is for what needs the person.
+
 ## [0.8.2]
 
 ### Changed

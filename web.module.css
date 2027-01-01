@@ -39,6 +39,18 @@
 	justify-content: flex-end;
 }
 
+/* It names the choice it sends, as far as that fits. */
+.send {
+	max-inline-size: min(100%, 24rem);
+}
+
+.send span {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 /* Choices wait for a fresh read, as on Roam's own card; their place stays, so the box doesn't move. */
 .rereading {
 	visibility: hidden;
@@ -87,7 +99,7 @@
 
 .recommended {
 	margin-inline-start: var(--semantic-dimension-space-gap-small);
-	color: var(--semantic-color-text-warning);
+	color: var(--semantic-color-text-secondary);
 }
 
 .next {

@@ -17,7 +17,7 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   choice keeps what was written, and what is marked is sent. The agent gets the words as the question's ordinary
   answer.
 - **Keys in the box:** Enter sends what is written there, or the picked choice while the box is empty. Shift+Enter adds
-  a line. On a touch screen Enter adds a line, as in Roam's own message box, and Submit sends. Ctrl+Enter (Cmd+Enter on
+  a line. On a touch screen Enter adds a line, as in Roam's own message box, and the button sends. Ctrl+Enter (Cmd+Enter on
   a Mac) sends everywhere.
 - **Steps, commands, pictures:** the agent asks with Roam's own tool, and the form reads the question's lines:
 
@@ -35,6 +35,10 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - **Choices:** one that ends in `(recommended)` is marked so. Its other lines stand under it as a note, and one that
   begins with `Then:` says what the agent does once it is picked. The agent gets the choice as it wrote it.
 - **Another chat or workspace:** `[its name](its id)` in a line is a link that opens it on the page itself.
+- **The button** says what it sends: **Send: ** and the name of the choice picked.
+- **Where a chat opens:** Roam opens every chat at its end, which can leave the heading of a tall question above the
+  screen. Then the chat is opened at the question instead, as a link to that message opens it. It is left alone once the
+  person touched the page, and when they come Back to it.
 - **Pin** ([picture](docs/pinned.png)): a question with steps has this button. The question then floats over Roam on
   every page, also over its dialogs and after the page is loaded again, until it is answered, withdrawn or closed. What
   is ticked and written is the same there and in its card. Drag it by its top line; press that line to make it one line
@@ -71,7 +75,9 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   one unless told otherwise. Firefox names it "Roam pinned steps — Mozilla Firefox", but only after it has opened, so
   a rule that looks at new windows misses it; in Hyprland, float and pin it on `window.title`. Chrome names it after
   Roam's page, "Pi Roam". Browsers without such windows, Safari for one, have no **Pop out**.
-- Two more things it takes from Roam 1.12's insides: the mark of the message box it moves aside for, and that Roam's
+- The heading of a tall question stands a quarter of the way down, where Roam puts a message a link names. Only the newest
+  30 rows of a chat are drawn as it opens: a question further up is not looked for.
+- More that it takes from Roam 1.12's insides: the marks of a chat's list and of its chats app, the mark of the message box it moves aside for, and that Roam's
   dialogs leave live regions of the page usable, as which the panel is marked.
 - The popped out window closes when Roam's page is closed or loaded again.
 
