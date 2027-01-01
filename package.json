@@ -1,6 +1,6 @@
 {
 	"name": "j10t-copy-questions",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Lets people answer questions in their own words and copy their text.",
 	"keywords": [
 		"pi-roam-plugin"

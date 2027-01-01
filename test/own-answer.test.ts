@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import {
 	CARD,
 	CHOICE,
@@ -12,6 +12,16 @@ import {
 } from "./question-page.ts";
 
 const WRITTEN = 'Neither: raw wood,\nwith "two" coats of oil.';
+
+type Key = {
+	readonly key: string;
+	readonly windowsVirtualKeyCode: number;
+	readonly modifiers?: number;
+	readonly text?: string;
+};
+const ENTER: Key = { key: "Enter", windowsVirtualKeyCode: 13, text: "\r" };
+const CTRL_ENTER: Key = { ...ENTER, modifiers: 2 };
+const SHIFT_ENTER: Key = { ...ENTER, modifiers: 8 };
 
 describe("answering a question in one's own words", () => {
 	let roam: QuestionRoam;
@@ -62,21 +72,73 @@ describe("answering a question in one's own words", () => {
 
 		await press(page, { key: "ArrowUp", windowsVirtualKeyCode: 38 });
 		await press(page, { key: "ArrowLeft", windowsVirtualKeyCode: 37 });
-		await press(page, { key: "Enter", windowsVirtualKeyCode: 13, modifiers: 2 });
+		await press(page, CTRL_ENTER);
 
 		assert.equal(await page.answerToAgent(), WRITTEN);
 	});
 
-	it("GIVEN written words and a picked choice WHEN Ctrl+Enter is pressed in the box THEN the words are sent, not the choice", async () => {
+	for (const { name, key } of [
+		{ name: "Enter", key: ENTER },
+		{ name: "Ctrl+Enter", key: CTRL_ENTER },
+	])
+		it(`GIVEN written words and a picked choice WHEN ${name} is pressed in the box THEN the words are sent, not the choice`, async () => {
+			page = await roam.ask();
+			await write(page, CARD, WRITTEN);
+			await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
+
+			await page.browser.click(`${CARD} textarea`);
+			await press(page, key);
+
+			assert.equal(await page.answerToAgent(), WRITTEN);
+		});
+
+	it("GIVEN an empty box and a picked choice WHEN Enter is pressed in the box THEN the choice is sent", async () => {
 		page = await roam.ask();
-		await write(page, CARD, WRITTEN);
 		await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
 
 		await page.browser.click(`${CARD} textarea`);
-		await press(page, { key: "Enter", windowsVirtualKeyCode: 13, modifiers: 2 });
+		await press(page, ENTER);
 
-		assert.equal(await page.answerToAgent(), WRITTEN);
+		assert.equal(await page.answerToAgent(), CHOICE);
 	});
+
+	for (const { what, viewport, before, key, held } of [
+		{ what: "Shift+Enter is pressed", viewport: DESKTOP, before: "One", key: SHIFT_ENTER, held: "One\n" },
+		{ what: "Enter is pressed in an empty box", viewport: DESKTOP, before: "", key: ENTER, held: "" },
+		{ what: "Enter is pressed on a phone", viewport: PHONE, before: "One", key: ENTER, held: "One\n" },
+	])
+		it(`GIVEN no choice picked WHEN ${what} THEN nothing is sent and the box holds ${JSON.stringify(held)}`, async () => {
+			page = await roam.ask({ viewport });
+			await write(page, CARD, before);
+
+			await press(page, key);
+
+			assert.equal(await written(page, CARD), held);
+			await page.browser.call("Input.insertText", { text: "Two" });
+			await submit(page, CARD);
+			assert.equal(await page.answerToAgent(), `${held}Two`);
+		});
+
+	// The second is how Safari reports the press that ends a composition.
+	for (const composing of [{ isComposing: true }, { keyCode: 229 }])
+		it(`GIVEN a word being composed WHEN Enter is pressed with ${JSON.stringify(composing)} THEN the key is the input method's and nothing is sent`, async () => {
+			page = await roam.ask();
+			await write(page, CARD, "One");
+
+			const left = await page.browser.evaluate<boolean>(
+				`document.querySelector("${CARD} textarea").dispatchEvent(new KeyboardEvent("keydown", ${JSON.stringify({
+					key: "Enter",
+					bubbles: true,
+					cancelable: true,
+					...composing,
+				})}))`,
+			);
+
+			assert.equal(left, true);
+			await page.browser.call("Input.insertText", { text: "Two" });
+			await submit(page, CARD);
+			assert.equal(await page.answerToAgent(), "OneTwo");
+		});
 
 	for (const { what, text, canSubmit } of [
 		{ what: "nothing", text: "", canSubmit: false },
@@ -149,10 +211,7 @@ async function submit({ browser }: QuestionPage, place: string): Promise<void> {
 	await browser.click(`${place} button[type=submit]`);
 }
 
-async function press(
-	{ browser }: QuestionPage,
-	key: { readonly key: string; readonly windowsVirtualKeyCode: number; readonly modifiers?: number },
-): Promise<void> {
-	for (const type of ["rawKeyDown", "keyUp"])
-		await browser.call("Input.dispatchKeyEvent", { type, code: key.key, ...key });
+async function press({ browser }: QuestionPage, key: Key): Promise<void> {
+	await browser.call("Input.dispatchKeyEvent", { type: "keyDown", code: key.key, ...key });
+	await browser.call("Input.dispatchKeyEvent", { type: "keyUp", code: key.key, ...key });
 }

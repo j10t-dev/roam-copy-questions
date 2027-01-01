@@ -73,11 +73,14 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 				onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
 					// The choices' group would take these keys to move between its choices.
 					if (/^(Arrow|Home|End)/.test(event.key)) event.stopPropagation();
-					if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-						event.preventDefault();
-						change({ ...draft, picked: OWN });
-						send(draft.written);
+					if (!isSendKey(event.nativeEvent)) return;
+					event.preventDefault();
+					if (draft.written.trim() === "") {
+						send(text);
+						return;
 					}
+					change({ ...draft, picked: OWN });
+					send(draft.written);
 				}}
 				onValueChange={(written) => change({ picked: OWN, written })}
 				placeholder={t(choices.length > 0 ? "ownAnswerPlaceholder" : "answer")}
@@ -155,4 +158,14 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 
 function isAnswer(text: string): boolean {
 	return text.trim() !== "" && checkValue(Question.answer, { text }) === undefined;
+}
+
+/**
+ * Whether a key pressed in the box sends, as in Roam's message box: Enter, but on a touch screen it adds a line. An
+ * input method's keys are its own (229: Safari can report the one that ends a composition without `isComposing`).
+ */
+function isSendKey(event: globalThis.KeyboardEvent): boolean {
+	if (event.key !== "Enter" || event.shiftKey || event.altKey) return false;
+	if (event.isComposing || event.keyCode === 229) return false;
+	return event.ctrlKey || event.metaKey || !matchMedia("(pointer: coarse)").matches;
 }

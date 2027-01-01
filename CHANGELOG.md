@@ -1,3 +1,9 @@
+## [0.3.0]
+
+### Changed
+
+- Enter in the box sends, and Shift+Enter adds a line. On a touch screen Enter still adds a line.
+
 ## [0.2.0]
 
 ### Added

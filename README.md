@@ -14,9 +14,11 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 ## How it works
 
 - **The box:** the form is this plugin's own, registered for Roam's question type. Writing marks the box, picking a
-  choice keeps what was written, and what is marked is sent. Ctrl+Enter (Cmd+Enter on a Mac) in the box
-  sends what is in the box. The
-  agent gets the words as the question's ordinary answer.
+  choice keeps what was written, and what is marked is sent. The agent gets the words as the question's ordinary
+  answer.
+- **Keys in the box:** Enter sends what is written there, or the picked choice while the box is empty. Shift+Enter adds
+  a line. On a touch screen Enter adds a line, as in Roam's own message box, and Submit sends. Ctrl+Enter (Cmd+Enter on
+  a Mac) sends everywhere.
 - **Roam's check:** Roam refuses an answer that is none of the choices. The server side replaces that one check. Who may
   answer, the length (up to 4,000 characters), the deadline and the first answer winning are still checked by Roam.
 - **Copying:** Roam turns text selection off for its whole page. One style rule turns it on for questions.
