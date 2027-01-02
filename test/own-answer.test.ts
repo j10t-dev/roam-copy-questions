@@ -129,6 +129,7 @@ describe("answering a question in one's own words", () => {
 
 			assert.equal(await written(page, CARD), held);
 			await page.browser.call("Input.insertText", { text: "Two" });
+			await chatAtItsEnd(page);
 			await submit(page, CARD);
 			assert.equal(await page.answerToAgent(), `${held}Two`);
 		});
@@ -219,6 +220,16 @@ async function write({ browser }: QuestionPage, place: string, text: string): Pr
 
 function written({ browser }: QuestionPage, place: string): Promise<string> {
 	return browser.evaluate<string>(`document.querySelector("${place} textarea").value`);
+}
+
+/** Waits until the chat has scrolled to its end: on a phone it does so a moment after the box grew, and a press meanwhile lands beside the button. */
+async function chatAtItsEnd({ browser }: QuestionPage): Promise<void> {
+	await browser.wait(`(() => {
+		for (let part = document.querySelector("${CARD}"); part !== null; part = part.parentElement)
+			if (/auto|scroll/.test(getComputedStyle(part).overflowY) && part.scrollHeight > part.clientHeight)
+				return part.scrollHeight - part.clientHeight - part.scrollTop < 1;
+		return true;
+	})()`);
 }
 
 async function submit({ browser }: QuestionPage, place: string): Promise<void> {
