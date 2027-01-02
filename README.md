@@ -35,7 +35,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - **Choices:** a choice's first line is its name. `Then: …` says what the agent does once it is picked, and its other
   lines are a note, both in grey. One that ends in `(recommended)` is the agent's pick: under a thin line it says "My pick",
   with the reason from the line `Why: …`. Where the plugin Your move offers the droid of the workspace, it stands beside
-  that. The agent gets the choice as it wrote it.
+  that. The agent gets the choice's name and its line `Then: …`, without the mark, the reason and
+  the other facts, as Roam shows people the answer as it is. Where two choices have the same name, it gets the whole choice.
 - **Another chat or workspace:** `[its name](its id)` in a line is a link that opens it on the page itself.
 - **One press:** where the answer is one of a few and there are no steps to do first, each choice is a block, and a press
   on it sends it. A drag over its words selects them, and a link or Copy button in it works as anywhere. The block then
@@ -75,6 +76,9 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - **Not needed any more** declines the question, which the agent is told. As that can't be undone, a press on it only asks: "End this
   question?" stands in place of the buttons, with **Keep it** and **End it**. A press anywhere else on the page
   keeps the question. The second press of a double one does nothing, neither there nor on the buttons that come back.
+- **What was asked,** where Roam shows it without the form, as in grey under an answer, is the question's first line, without the
+  lines for steps, commands and pictures. The server side replaces the function of Roam's that says it; if a later Roam has
+  none, or it is asked about something else, Roam's own words stand.
 - **Roam's check:** Roam refuses an answer that is none of the choices. The server side replaces that one check. Who may
   answer, the length (up to 4,000 characters), the deadline and the first answer winning are still checked by Roam.
 - **Copying:** Roam turns text selection off for its whole page. This plugin turns it on for questions, wherever its form
@@ -84,8 +88,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 
 ## Limits
 
-- It reaches into Roam 1.12 in three places that have no extension point, so a later Roam may undo any of them: the
-  replaced check, Roam keeping the first of two forms registered for one question (this plugin's sorts before Roam's),
+- It reaches into Roam 1.12 in four places that have no extension point, so a later Roam may undo any of them: the
+  replaced check, the replaced words for what was asked, Roam keeping the first of two forms registered for one question (this plugin's sorts before Roam's),
   and the marks the style rule goes by. Roam's own card then shows, or a written answer is refused with a message.
 - Roam notes the form registered twice in the browser's console at each page load. Nothing shows on the page.
 - The server takes a written answer to every question with choices until Roam restarts, also after this plugin is turned

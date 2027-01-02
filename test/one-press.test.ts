@@ -15,6 +15,8 @@ import {
 } from "./question-page.ts";
 
 const WALL = "1.6 mm wall (recommended)\nHolds twice the load.\nThen: I print it tonight.";
+/** What the agent gets for it. */
+const WALL_ANSWER = "1.6 mm wall\nThen: I print it tonight.";
 const ASKED = { question: "Which wall for the ring?\nBoth fit your finger.", choices: [WALL, "1.2 mm wall\nSofter."] };
 const BLOCK = `${CARD} [role=button][data-coding-answer^="1.6"]`;
 
@@ -34,13 +36,16 @@ describe("an answer that is one of a few", () => {
 	const count = (selector: string) =>
 		page.browser.evaluate<number>(`document.querySelectorAll(${JSON.stringify(selector)}).length`);
 
-	it("GIVEN choices and no steps WHEN a block is pressed THEN the agent gets that choice as it wrote it", async () => {
+	it("GIVEN choices and no steps WHEN a block is pressed THEN the agent gets its name and what comes next, which the card and the message under it show, and nothing else of it", async () => {
 		page = await roam.ask(ASKED);
 		assert.equal(await count(`${CARD} [role=radio]`), 0);
 
 		await page.browser.click(BLOCK);
 
-		assert.equal(await page.answerToAgent(), WALL);
+		assert.equal(await page.answerToAgent(), WALL_ANSWER);
+		// On the card, and as the person's message under it.
+		await page.browser.wait(`document.body.innerText.split(${JSON.stringify(WALL_ANSWER)}).length === 3`);
+		assert.doesNotMatch(await page.browser.evaluate<string>("document.body.innerText"), /recommended|Holds twice/);
 	});
 
 	for (const key of ["Enter", "Space"])
@@ -52,7 +57,7 @@ describe("an answer that is one of a few", () => {
 			for (const type of ["rawKeyDown", "keyUp"])
 				await page.browser.call("Input.dispatchKeyEvent", { type, ...code });
 
-			assert.equal(await page.answerToAgent(), WALL);
+			assert.equal(await page.answerToAgent(), WALL_ANSWER);
 		});
 
 	it("GIVEN a block WHEN its words are dragged over or the address in it is copied THEN nothing is sent", async () => {
@@ -90,7 +95,7 @@ describe("an answer that is one of a few", () => {
 		assert.equal(await saying(), 2);
 		await page.browser.click(BLOCK);
 
-		assert.equal(await page.answerToAgent(), `${WALL}\nIn my words: Sand it first`);
+		assert.equal(await page.answerToAgent(), `${WALL_ANSWER}\nIn my words: Sand it first`);
 	});
 
 	it("GIVEN words that are too long together with a choice WHEN its block is pressed THEN the card says so, and nothing is lost", async () => {
@@ -139,7 +144,7 @@ describe("an answer that is one of a few", () => {
 		await page.openInbox();
 
 		await page.browser.click(`${INBOX} [role=button][data-coding-answer^="1.6"]`);
-		assert.equal(await page.answerToAgent(), WALL);
+		assert.equal(await page.answerToAgent(), WALL_ANSWER);
 		assert.equal(await page.browser.evaluate(`document.activeElement.matches("[data-message]")`), false);
 
 		await page.openInbox("History");
@@ -192,7 +197,7 @@ describe("an answer that is one of a few", () => {
 			assert.deepEqual(await chosen(), ["Not yet"]);
 			await page.browser.click(block("Send it"));
 			await page.browser.click(`${CARD} button[type=submit]`);
-			assert.equal(await page.answerToAgent(), MAIL);
+			assert.equal(await page.answerToAgent(), "Send it to Ann");
 		});
 
 		it("THEN a second press takes the choice back, and the words alone can be sent", async () => {
@@ -229,7 +234,7 @@ describe("an answer that is one of a few", () => {
 		assert.equal(await isOpen(), true);
 		await page.browser.click(`${CARD} button[type=submit]`);
 
-		assert.equal(await page.answerToAgent(), WALL);
+		assert.equal(await page.answerToAgent(), WALL_ANSWER);
 	});
 
 	it("GIVEN a phone WHEN the blocks are shown THEN each is as wide as the card's text and high enough for a thumb", async () => {

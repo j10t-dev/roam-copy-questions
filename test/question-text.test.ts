@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { asksForSend, readChoice, readQuestion, readRuns } from "../question-text.ts";
+import { answerFor, asksForSend, readChoice, readQuestion, readRuns } from "../question-text.ts";
 
 describe("reading a question's text", () => {
 	it("GIVEN plain words over several lines WHEN read THEN the first line is the question and the others stand under it", () => {
@@ -141,6 +141,41 @@ describe("reading a choice", () => {
 	])
 		it(`GIVEN ${JSON.stringify(choice)} WHEN read THEN its label, note, what comes next and mark come apart`, () => {
 			assert.deepEqual(readChoice(choice), read);
+		});
+});
+
+describe("what the agent gets for a choice", () => {
+	const OAK = "Oak (recommended)\nWhy: It holds the vice.\nTwice the price.\nThen: I order it.\nThe wall stays.";
+	for (const { title, choice, choices = [choice, "Pine"], answer } of [
+		{ title: "a choice with all its lines", choice: OAK, answer: "Oak\nThen: I order it.\nThe wall stays." },
+		{
+			title: "its reason after what comes next",
+			choice: "Oak\nThen: I order it.\nWhy: Strong.",
+			answer: "Oak\nThen: I order it.",
+		},
+		{ title: "a name alone", choice: "Oak", answer: "Oak" },
+		{ title: "a name and its costs", choice: "Oak (recommended)\nDear.", answer: "Oak" },
+		{
+			title: "another that begins alike",
+			choice: OAK,
+			choices: [OAK, "Oak, oiled"],
+			answer: "Oak\nThen: I order it.\nThe wall stays.",
+		},
+		{
+			title: "another of the same name",
+			choice: "Oak\nDear.",
+			choices: ["Oak\nDear.", "Oak (recommended)\nCheap."],
+			answer: "Oak\nDear.",
+		},
+		{ title: "no name but the mark", choice: "(recommended)", answer: "(recommended)" },
+		{
+			title: "the name of a chat in it",
+			choice: "Ask [3D printing](01a2d24a-434c-731b-915e-1252ae41bc8f)",
+			answer: "Ask 3D printing",
+		},
+	])
+		it(`GIVEN ${title} WHEN it is chosen THEN it is ${JSON.stringify(answer)}`, () => {
+			assert.equal(answerFor(choice, choices), answer);
 		});
 });
 

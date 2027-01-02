@@ -106,6 +106,22 @@ export function readChoice(choice: string): {
 
 const WHY = /^\s*why:/i;
 
+/** A choice's name, as the card shows it. */
+export function nameOf(choice: string): string {
+	return readLine(readChoice(choice).label).trim();
+}
+
+/**
+ * What the agent gets for `choice` of `choices`, and Roam shows as the person's answer: its name, and what comes next, as
+ * some that read answers never see the choices. Whole, where its name alone wouldn't tell it from another.
+ */
+export function answerFor(choice: string, choices: readonly string[]): string {
+	const name = nameOf(choice);
+	const { next } = readChoice(choice);
+	if (name === "" || choices.some((other) => other !== choice && nameOf(other) === name)) return choice;
+	return next === "" ? name : `${name}\nThen: ${readLine(next)}`;
+}
+
 /**
  * A piece of a line: words, a web address, the path of a file or folder that stood in backticks, or the name of a chat
  * or workspace with its id, `[name](id)`.

@@ -130,12 +130,12 @@ for (const hasDroid of [true, false])
 				assert.equal(await page.browser.evaluate("document.documentElement.scrollWidth"), viewport.width);
 			});
 
-		it("GIVEN a pick without a reason WHEN it is pressed THEN it said My pick alone, and the agent gets the choice as it wrote it", async () => {
+		it("GIVEN a pick without a reason WHEN it is pressed THEN it said My pick alone, and the agent gets its name without the mark", async () => {
 			page = await roam.ask({ question: "Which wall?", choices: ["1.6 mm wall (recommended)", "1.2 mm wall"] });
 			assert.deepEqual(await opinions(), ["My pick"]);
 
 			await page.browser.click(`${CARD} [data-coding-answer^="1.6"]`);
 
-			assert.equal(await page.answerToAgent(), "1.6 mm wall (recommended)");
+			assert.equal(await page.answerToAgent(), "1.6 mm wall");
 		});
 	});

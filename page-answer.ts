@@ -2,7 +2,7 @@
 // to its parent window, as Roam's own `pi.send` does.
 
 import { checkValue, lit, obj, opt, type RequestId, str } from "@earendil-works/pi-roam/v1";
-import { readChoice, readLine, readQuestion } from "./question-text.ts";
+import { answerFor, nameOf, readQuestion } from "./question-text.ts";
 
 export const PAGE_CHANNEL = "j10t.copy-questions";
 
@@ -44,17 +44,15 @@ export function showsPage(question: string, address: string): boolean {
 
 const ON_THE_PAGE = "On the page: ";
 
-/** The answer for what was said on the page: the choice of that name, whole, or the words and where they were said. */
-export function answerFrom(choices: readonly string[] | undefined, said: string): string {
+/** The answer for what was said on the page: the only choice of that name, as from the card, or the words and where they were said. */
+export function answerFrom(choices: readonly string[] = [], said: string): string {
 	const words = said.trim();
-	return choices?.find((choice) => choice.trim() === words || nameOf(choice) === words) ?? `${ON_THE_PAGE}${words}`;
+	const named = choices.filter((choice) => nameOf(choice) === words);
+	const choice = choices.find((choice) => choice.trim() === words) ?? (named.length === 1 ? named[0] : undefined);
+	return choice === undefined ? `${ON_THE_PAGE}${words}` : answerFor(choice, choices);
 }
 
 /** What a page shows of an answer: its words, or the name of the choice. */
 export function saidIn(answer: string): string {
 	return answer.startsWith(ON_THE_PAGE) ? answer.slice(ON_THE_PAGE.length) : nameOf(answer);
-}
-
-function nameOf(choice: string): string {
-	return readLine(readChoice(choice).label).trim();
 }

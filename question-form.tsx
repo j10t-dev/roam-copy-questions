@@ -29,7 +29,7 @@ import { isTouched, toMessageBox } from "./message-box.ts";
 import { messages } from "./messages.ts";
 import { PinButton, usePinned } from "./pinned.tsx";
 import { QuestionParts } from "./question-parts.tsx";
-import { asksForSend, type QuestionPart, readChoice, readLine, readQuestion } from "./question-text.ts";
+import { answerFor, asksForSend, type QuestionPart, readChoice, readLine, readQuestion } from "./question-text.ts";
 import { LeavesPage } from "./question-words.tsx";
 import styles from "./web.module.css";
 
@@ -61,6 +61,10 @@ export function QuestionForm(props: Props) {
 				</Button>
 			</Stack>
 		);
+	// Before 0.16 the answer was the choice whole.
+	const chosen = input.choices?.find(
+		(choice, _, choices) => choice === mine?.text || answerFor(choice, choices) === mine?.text,
+	);
 	return (
 		<Stack align="stretch" className={styles.form} data-question-form={request} gap="small">
 			{/* Unfolded again, its page is there to go on with. */}
@@ -68,8 +72,8 @@ export function QuestionForm(props: Props) {
 			{!compact &&
 				status === "resolved" &&
 				mine &&
-				(hasBlocks(input, parts) && input.choices?.includes(mine.text) ? (
-					<SentBlock choice={mine.text} hasWords={false} isThere />
+				(hasBlocks(input, parts) && chosen !== undefined ? (
+					<SentBlock choice={chosen} hasWords={false} isThere />
 				) : (
 					<>
 						<Separator />
@@ -99,15 +103,19 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const [, pin] = usePinned(request);
 	const hasSteps = parts.some(({ kind }) => kind === "step");
 	const choice = choices[Number(picked || Number.NaN)] ?? "";
+	// A question without a session is a plugin's own code's, which may count on getting one of its choices.
+	const isAgents = session !== undefined;
+	const answerWith = (choice: string) => withWords(isAgents ? answerFor(choice, choices) : choice, draft.written);
 	const hasWords = draft.written.trim() !== "";
 	const text =
 		picked === OWN
 			? draft.written
-			: withWords(input.choices === undefined ? withTicked(choice, parts, ticked) : choice, draft.written);
+			: input.choices === undefined
+				? withWords(withTicked(choice, parts, ticked), draft.written)
+				: answerWith(choice);
 	const canSubmit = canAnswer && isAnswer(text);
 	const isTooLong = (text: string) => text.trim() !== "" && !isAnswer(text);
-	const tooLong =
-		canAnswer && (isTooLong(text) || (pressed !== undefined && isTooLong(withWords(pressed, draft.written))));
+	const tooLong = canAnswer && (isTooLong(text) || (pressed !== undefined && isTooLong(answerWith(pressed))));
 	// The draft stays until the question is over: a send can fail.
 	const send = (text: string, block?: string) => {
 		setPressed(block);
@@ -115,8 +123,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 		if (canAnswer && !pending && isAnswer(text)) void answer({ text });
 	};
 	const error = tooLong ? t("tooLong") : canAnswer && failed ? t("sendFailed") : undefined;
-	// A question without a session is a plugin's own code's, which may count on getting one of its choices.
-	const takesOwnWords = input.choices === undefined || session !== undefined;
+	const takesOwnWords = input.choices === undefined || isAgents;
 	const box = (
 		<Field.Root className={styles.box} invalid={canAnswer && isTooLong(text)}>
 			<TextArea
@@ -177,7 +184,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 													change({ ...draft, picked: picked === String(at) ? OWN : String(at) });
 													return;
 												}
-												const text = withWords(choice, draft.written);
+												const text = answerWith(choice);
 												send(text, choice);
 												if (isAnswer(text)) toMessageBox(block);
 											}}
@@ -301,7 +308,7 @@ function withTicked(choice: string, parts: readonly QuestionPart[], ticked: Read
 	return `${choice}\nTicked: ${done.map(({ text }) => text).join("; ")}`;
 }
 
-/** `choice` with what the person wrote beside it. The choice comes first and whole, so that it is still found in it. */
+/** `choice` with what the person wrote beside it. The choice comes first, so that it is still found in it. */
 function withWords(choice: string, written: string): string {
 	const words = written.trim();
 	return choice === "" || words === "" ? choice : `${choice}\nIn my words: ${words}`;

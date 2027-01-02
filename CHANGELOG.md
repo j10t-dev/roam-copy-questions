@@ -1,3 +1,14 @@
+## [0.16.0]
+
+### Changed
+
+- An answer that is a choice is its name and what comes next. "(recommended)", "Why:" and the other facts no longer stand in the answered question and in the message under it. Where two choices have the same name, the answer is the whole choice, as before. Answers given before this version stay as they were.
+- The grey text under an answer is the question's first line. Before, it also showed its steps and the raw line of its picture.
+
+### Fixed
+
+- A page that answered with a name two choices have got the first of them. It now reaches the agent as said on the page.
+
 ## [0.15.1]
 
 ### Changed

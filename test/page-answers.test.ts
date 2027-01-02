@@ -70,11 +70,14 @@ describe("a page that is shown with a question", () => {
 		assert.equal(await page.answerToAgent(), "On the page: 21 cm ish");
 		await page.browser.wait(`document.querySelector("${CARD} form") === null`);
 		assert.equal(await page.browser.evaluate(`document.querySelector("${CARD} iframe") === null`), true);
+		// Under the person's message stands what was asked: its first line, not its steps or the line that names the page.
+		await page.browser.wait(`document.body.innerText.split("How far is it round your hand?").length === 3`);
+		assert.doesNotMatch(await page.browser.evaluate<string>("document.body.innerText"), /picture:|Measure it/);
 		// The page may be gone with the card before it hears that its answer was taken.
 		assert.ok((await heard("answered")).every(({ error }) => error === undefined));
 	});
 
-	it("WHEN the answer there is the name of a choice THEN the agent gets the choice as it wrote it", async () => {
+	it("WHEN the answer there is the name of a choice THEN the agent gets what a press on that choice sends", async () => {
 		const choice = "It stayed put (recommended)\nThen: I print the next.";
 		await ask({
 			question: "Did it stay?",
@@ -84,7 +87,7 @@ describe("a page that is shown with a question", () => {
 
 		await pressPage();
 
-		assert.equal(await page.answerToAgent(), choice);
+		assert.equal(await page.answerToAgent(), "It stayed put\nThen: I print the next.");
 	});
 
 	it("WHEN it answers by itself, without a press THEN it is refused and the question stays", async () => {
