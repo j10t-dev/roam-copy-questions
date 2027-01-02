@@ -11,6 +11,7 @@ import {
 	type QuestionPage,
 	type QuestionRoam,
 	questionRoam,
+	untilStill,
 } from "./question-page.ts";
 
 const WALL = "1.6 mm wall (recommended)\nHolds twice the load.\nThen: I print it tonight.";
@@ -96,6 +97,11 @@ describe("an answer that is one of a few", () => {
 		page = await roam.ask(ASKED);
 		const long = "a".repeat(3_990);
 		await page.browser.type(`${CARD} textarea`, long);
+		// The box grew, and the chat scrolls to its end again: a press meanwhile lands beside the block.
+		await page.browser.evaluate(`(async () => {
+			const block = document.querySelector(${JSON.stringify(BLOCK)});
+			${untilStill("block")}
+		})()`);
 
 		await page.browser.click(BLOCK);
 
