@@ -1,3 +1,9 @@
+## [0.15.1]
+
+### Changed
+
+- What agents are told is shorter. It says the same.
+
 ## [0.15.0]
 
 ### Changed
