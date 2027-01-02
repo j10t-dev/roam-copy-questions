@@ -1,3 +1,10 @@
+## [0.12.0]
+
+### Changed
+
+- An agent's pick and its reason stand under the choice's facts, below a thin line, with the droid of the workspace beside
+  them where Your move offers it. "My pick" no longer stands at the end of the choice's first line.
+
 ## [0.11.0]
 
 ### Added

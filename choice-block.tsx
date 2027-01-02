@@ -1,3 +1,4 @@
+import type { SessionId } from "@earendil-works/pi-roam/v1";
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { ChoiceWords } from "./choice-words.tsx";
@@ -9,12 +10,15 @@ import styles from "./web.module.css";
 /** An answer that one press sends or, where its question asks for Send, only chooses. */
 export function ChoiceBlock({
 	choice,
+	session,
 	hasWords,
 	isChosen,
 	canPress,
 	onPress,
 }: {
 	readonly choice: string;
+	/** The session that asks; none for a plugin's own code. */
+	readonly session: SessionId | undefined;
 	/** Whether words of the person's own go with it. */
 	readonly hasWords: boolean;
 	/** Whether it is the one chosen; `undefined` where a press sends. */
@@ -40,7 +44,7 @@ export function ChoiceBlock({
 			role="button"
 			tabIndex={canPress ? 0 : -1}
 		>
-			<ChoiceWords choice={choice} hasWords={hasWords} />
+			<ChoiceWords choice={choice} hasWords={hasWords} session={session} />
 		</div>
 	);
 }

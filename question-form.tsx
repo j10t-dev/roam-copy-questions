@@ -138,6 +138,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 											canPress={canAnswer && !pending}
 											choice={choice}
 											hasWords={onePress && hasWords}
+											session={session}
 											isChosen={onePress ? undefined : picked === String(at)}
 											onPress={(block) => {
 												if (!onePress) {
@@ -176,7 +177,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 											</Radio.Root>
 										}
 									>
-										<ChoiceWords choice={choice} />
+										<ChoiceWords choice={choice} session={session} />
 									</SelectionControlAndLabel>
 								))}
 								{takesOwnWords && (

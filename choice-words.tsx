@@ -1,15 +1,22 @@
-import { useMessages } from "@earendil-works/pi-roam/v1/web";
+import type { SessionId } from "@earendil-works/pi-roam/v1";
+import { plugin, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { messages } from "./messages.ts";
 import { readChoice } from "./question-text.ts";
 import { QuestionWords } from "./question-words.tsx";
 import styles from "./web.module.css";
 
-/** A choice's name, whether and why it is the agent's pick, and under them its note and what comes next. */
+/** The droid of a session's workspace, as the sidebar has it. Your move draws it; without that plugin there is none. */
+const Droid = plugin("j10t.your-move").component<{ readonly session: SessionId }>("droid");
+
+/** A choice: its name, its note and what comes next, and apart from these facts whether and why it is the agent's pick. */
 export function ChoiceWords({
 	choice,
+	session,
 	hasWords = false,
 }: {
 	readonly choice: string;
+	/** The session that asks; none for a plugin's own code. */
+	readonly session: SessionId | undefined;
 	/** Whether to say that words of the person's own go with it. */
 	readonly hasWords?: boolean;
 }) {
@@ -18,17 +25,9 @@ export function ChoiceWords({
 	return (
 		<>
 			<span className={styles.named}>
-				<span>
-					<QuestionWords text={label} />
-					{hasWords && t("withWords")}
-				</span>
-				{recommended && <span className={styles.pick}>{t("myPick")}</span>}
+				<QuestionWords text={label} />
+				{hasWords && t("withWords")}
 			</span>
-			{why !== "" && (
-				<span className={styles.why}>
-					<QuestionWords text={why} />
-				</span>
-			)}
 			{note !== "" && (
 				<span className={styles.note}>
 					<QuestionWords text={note} />
@@ -37,6 +36,15 @@ export function ChoiceWords({
 			{next !== "" && (
 				<span className={styles.note}>
 					<span className={styles.next}>{t("next")}</span> <QuestionWords text={next} />
+				</span>
+			)}
+			{(recommended || why !== "") && (
+				<span className={styles.opinion} data-question-opinion="">
+					{session !== undefined && <Droid session={session} />}
+					<span>
+						{recommended && t("myPick", why !== "")}
+						<QuestionWords text={why} />
+					</span>
 				</span>
 			)}
 		</>

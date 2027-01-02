@@ -3,7 +3,7 @@
 Lets a person answer an agent's question in their own words, also when it offers choices, and lets a question carry steps
 to tick off, commands to copy and a picture. It works wherever Roam shows its question card: in a conversation, in the Inbox and in other plugins' lists.
 
-![A question with two choices, each a block to press, and words in the box under them](docs/box.png)
+![A question with two choices, each a block to press, and the droid of the workspace beside the agent's pick](docs/box.png)
 
 ## Install
 
@@ -32,9 +32,10 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   The first line is the question, and the others stand under it. `1. …` is a step to tick off, `$ …` a command with a Copy button, and a picture shows
   in the card with a button that opens it. Steps without choices get **Done** and **It didn't work**,
   and the agent is told which steps were ticked when only some were.
-- **Choices:** one that ends in `(recommended)` is the agent's pick: "My pick" stands at the end of its first line. Of its
-  other lines, `Why: …` is the reason and stands right under the name, `Then: …` says what the agent does once it is
-  picked, and the rest is a note in grey. The agent gets the choice as it wrote it.
+- **Choices:** a choice's first line is its name. `Then: …` says what the agent does once it is picked, and its other
+  lines are a note, both in grey. One that ends in `(recommended)` is the agent's pick: under a thin line it says "My pick",
+  with the reason from the line `Why: …`. Where the plugin Your move offers the droid of the workspace, it stands beside
+  that. The agent gets the choice as it wrote it.
 - **Another chat or workspace:** `[its name](its id)` in a line is a link that opens it on the page itself.
 - **One press:** where the answer is one of a few and there are no steps to do first, each choice is a block, and a press
   on it sends it. A drag over its words selects them, and a link or Copy button in it works as anywhere. The block then
