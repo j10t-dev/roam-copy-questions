@@ -180,7 +180,7 @@ describe("an answer that is one of a few", () => {
 			await new Promise((resolve) => setTimeout(resolve, 500));
 			assert.equal(await isOpen(), true);
 			assert.deepEqual(await chosen(), [MAIL]);
-			assert.equal(await button(), "Send: Send it to Ann");
+			assert.equal(await button(), "Send it to Ann");
 
 			await page.browser.click(block("Not yet"));
 			assert.deepEqual(await chosen(), ["Not yet"]);
@@ -193,7 +193,7 @@ describe("an answer that is one of a few", () => {
 			page = await roam.ask(TO_SEND);
 			await page.browser.click(block("Send it"));
 			await page.browser.type(`${CARD} textarea`, "Add Ben");
-			assert.equal(await button(), "Send: Send it to Ann, with your words");
+			assert.equal(await button(), "Send it to Ann, with your words");
 
 			await page.browser.click(block("Send it"));
 

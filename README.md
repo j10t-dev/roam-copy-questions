@@ -47,6 +47,15 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - **A choice and words:** what is written in the box goes with the choice, under it as `In my words: …`. While there is
   something in the box, each block says "with your words". Send and Enter beside the blocks send the words alone.
 - **The button** says what it sends: **Send: ** and the name of the choice picked.
+- **Answered on a page:** a widget that the question shows (`picture: <its id>`) can answer it, as the person who pressed
+  there: the question is over everywhere at once and the agent hears it once. The widget posts
+  `{ channel: "j10t.copy-questions", kind: "answer", id, text }` to its parent window and hears `{ kind: "answered", id }`,
+  with `error` if it wasn't taken: `not-pressed` (it counts only right after a press or a key), `no-question`,
+  `on-the-card` (the question asks for Send), `too-long` or `failed`. The name of a choice counts as that choice; other
+  words reach the agent as `On the page: …`. With `{ kind: "watch", request }` it hears how the question stands, now and
+  at each change: `{ kind: "question", state, request, said }`, where `state` is `open`, `answered`, `over` or `none`, so
+  that it stops asking once it was answered in the chat. Every agent is told in its prompt.
+- **Once answered,** the card in the chat shows the answer alone, and the rest under "Show the question".
 - **Where a chat opens:** Roam opens every chat at its end, which can leave the heading of a tall question above the
   screen. Then the chat is opened at the question instead, as a link to that message opens it. It is left alone once the
   person touched the page, and when they come Back to it.

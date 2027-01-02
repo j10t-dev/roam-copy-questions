@@ -1,3 +1,15 @@
+## [0.13.0]
+
+### Added
+
+- A question can be answered on the page it shows. It is then over in the chat, the Inbox and Your move at once, and the
+  agent hears the answer once. Answered in the chat, the page hears it.
+
+### Changed
+
+- An answered question in the chat is folded to its answer.
+- Where a question asks for Send, the button is the name of the choice alone: "Send it to Ann".
+
 ## [0.12.0]
 
 ### Changed

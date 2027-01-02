@@ -34,11 +34,21 @@ export function QuestionForm(props: Props) {
 	const { parts } = readQuestion(input.question);
 	const draft = slotOf(useHost(), DraftSlot, request);
 	const isOver = status !== "open" || mine !== undefined;
+	const [isUnfolded, setIsUnfolded] = useState(false);
 	useEffect(() => {
 		if (isOver) draft.remove();
 	}, [isOver, draft]);
 	// While Roam rereads the question the form stays, so the box keeps its caret.
 	if (canAnswer || refreshing) return <AnswerForm key={request} {...props} />;
+	// In the chat what was answered stands above it, so the rest of the question is out of the way.
+	if (compact && status === "resolved" && !isUnfolded && parts.length > 0)
+		return (
+			<Stack align="start">
+				<Button hierarchy="tertiary" onClick={() => setIsUnfolded(true)} type="button">
+					{t("showQuestion")}
+				</Button>
+			</Stack>
+		);
 	return (
 		<Stack align="stretch" className={styles.form} data-question-form={request} gap="small">
 			<QuestionParts parts={parts} session={session} />
@@ -222,7 +232,11 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 							<span>
 								{pending && sent === undefined
 									? t("sending")
-									: t("send", readLine(readChoice(choice).label), choice !== "" && hasWords)}
+									: t(
+											asBlocks ? "doIt" : "send",
+											readLine(readChoice(choice).label),
+											choice !== "" && hasWords,
+										)}
 							</span>
 						</Button>
 					</Stack>

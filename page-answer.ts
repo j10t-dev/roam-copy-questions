@@ -1,0 +1,52 @@
+// What a page an agent made (a widget) and this plugin say to each other about the question that shows it. The page posts
+// to its parent window, as Roam's own `pi.send` does.
+
+import { checkValue, lit, obj, opt, type RequestId, type Static, str } from "@earendil-works/pi-roam/v1";
+import { readChoice, readLine, readQuestion } from "./question-text.ts";
+
+export const PAGE_CHANNEL = "j10t.copy-questions";
+
+/** The page asks how its question stands, now and at each change. `request`: the one it was made for, if it knows. */
+const Watch = obj({ channel: lit(PAGE_CHANNEL), kind: lit("watch"), request: opt(str()) });
+/** The person finished on the page, and `text` is their answer to its question. */
+const Answer = obj({ channel: lit(PAGE_CHANNEL), kind: lit("answer"), id: opt(str()), text: str() });
+
+export type PageSays = { readonly kind: "watch"; readonly request?: RequestId } | Static<typeof Answer>;
+
+/** What the page is told. `error`: why its answer wasn't taken; without one it was. */
+export type PageHears =
+	| { readonly kind: "question"; readonly state: "none" }
+	| { readonly kind: "question"; readonly state: "open" | "over"; readonly request: RequestId }
+	| { readonly kind: "question"; readonly state: "answered"; readonly request: RequestId; readonly said: string }
+	| { readonly kind: "answered"; readonly id?: string; readonly error?: Refusal };
+export type Refusal = "not-pressed" | "no-question" | "on-the-card" | "too-long" | "failed";
+
+/** What a page said, if it is for this plugin. */
+export function readPage(data: unknown): PageSays | undefined {
+	// Casts: each is checked just before; `checkValue` doesn't narrow. Whether the request exists is asked where it is read.
+	if (checkValue(Watch, data) === undefined) return data as Extract<PageSays, { kind: "watch" }>;
+	return checkValue(Answer, data) === undefined ? (data as Static<typeof Answer>) : undefined;
+}
+
+/** Whether `question` shows the page whose frame has this address: Roam puts the page's id in the path. */
+export function showsPage(question: string, address: string): boolean {
+	const path = new URL(address, "http://roam.invalid").pathname.split("/");
+	return readQuestion(question).parts.some((part) => part.kind === "picture" && path.includes(part.thing));
+}
+
+const ON_THE_PAGE = "On the page: ";
+
+/** The answer for what was said on the page: the choice of that name, whole, or the words and where they were said. */
+export function answerFrom(choices: readonly string[] | undefined, said: string): string {
+	const words = said.trim();
+	return choices?.find((choice) => choice.trim() === words || nameOf(choice) === words) ?? `${ON_THE_PAGE}${words}`;
+}
+
+/** What a page shows of an answer: its words, or the name of the choice. */
+export function saidIn(answer: string): string {
+	return answer.startsWith(ON_THE_PAGE) ? answer.slice(ON_THE_PAGE.length) : nameOf(answer);
+}
+
+function nameOf(choice: string): string {
+	return readLine(readChoice(choice).label).trim();
+}

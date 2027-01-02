@@ -9,6 +9,8 @@ import {
 	type KindName,
 	type PiRoamPrincipal,
 	Question,
+	Request,
+	RequestInbox,
 	type SessionId,
 	sessionOf,
 	ThingsList,
@@ -56,6 +58,8 @@ export type QuestionRoam = {
 	ask(options?: {
 		readonly question?: string;
 		readonly choices?: readonly string[] | null;
+		/** The HTML of a widget the agent makes first and shows with its question. */
+		readonly widget?: string;
 		readonly viewport?: Viewport;
 	}): Promise<QuestionPage>;
 	/** Leaves the page, and answers what it logged as errors since the last time. */
@@ -76,6 +80,8 @@ export type QuestionPage = {
 	openInbox(tab?: "Waiting for me" | "History"): Promise<void>;
 	/** Asks the person a second question, from a plugin's own code instead of an agent. */
 	askFromPluginCode(input?: { readonly question: string }): Promise<void>;
+	/** The person answers the open question somewhere else than on this page. */
+	answerElsewhere(text: string): Promise<void>;
 	/** What the asking agent was told, once it was. */
 	answerToAgent(): Promise<string | undefined>;
 };
@@ -99,9 +105,9 @@ export async function questionRoam(beside: readonly string[] = []): Promise<Ques
 	};
 	await leave();
 	return {
-		ask: async ({ question = QUESTION, choices = [CHOICE, "Dark blue"], viewport = DESKTOP } = {}) => {
+		ask: async ({ question = QUESTION, choices = [CHOICE, "Dark blue"], widget, viewport = DESKTOP } = {}) => {
 			await page.browser.size(viewport);
-			return questionPage(page, question, choices);
+			return questionPage(page, question, choices, widget);
 		},
 		leave,
 		add: async (kind) => {
@@ -123,13 +129,18 @@ async function questionPage(
 	page: OpenedPage,
 	question: string,
 	choices: readonly string[] | null,
+	widget: string | undefined,
 ): Promise<QuestionPage> {
 	const { browser } = page;
-	const session = await sessionAsking(page, {
-		question,
-		why: REASON,
-		...(choices === null ? {} : { choices }),
-	});
+	const session = await sessionAsking(
+		page,
+		{
+			question,
+			why: REASON,
+			...(choices === null ? {} : { choices }),
+		},
+		widget,
+	);
 	await page.open(`/at/w/${session}`);
 	await browser.wait(`document.body.textContent.includes("I asked you.")`);
 	await browser.wait(`document.querySelector("${CARD} form") !== null`);
@@ -170,6 +181,13 @@ async function questionPage(
 				);
 			}, context);
 		},
+		answerElsewhere: (text) =>
+			asPerson(page, async (ctx) => {
+				const inbox = await ctx.get(RequestInbox, {});
+				const [open] = (await inbox.actionablePage({ limit: 1 }, ctx)).rows;
+				const request = withTicks(await ctx.get(Request, { request: open!.request }), "respond")!;
+				await request.answer({ answer: { text } }, ctx);
+			}),
 		answerToAgent: () =>
 			asPerson(page, async (ctx) => {
 				const { view } = withTicks(await mainConversation(session, ctx), "read")!;
@@ -237,10 +255,20 @@ type Shown = {
 };
 
 /** Makes a session whose agent asks `question` at its first message, and sends that message. */
-async function sessionAsking(page: OpenedPage, question: object): Promise<SessionId> {
+async function sessionAsking(
+	page: OpenedPage,
+	question: { readonly question: string; readonly why: string },
+	widget: string | undefined,
+): Promise<SessionId> {
 	const { server, as } = page;
 	const by = { kind: "person", person: as.person } as const;
-	const code = `return await tools.pi__things__workspace__ask(${JSON.stringify(question)});`;
+	const code = `const question = ${JSON.stringify(question)};
+		const html = ${JSON.stringify(widget ?? null)};
+		if (html !== null) {
+			const made = await tools.pi__html_widgets__widget__make({ name: "The page", html });
+			question.question += "\\npicture: " + made.widget;
+		}
+		return await tools.pi__things__workspace__ask(question);`;
 	const pi = await server.host.root(async (ctx) => (await ctx.get(Things, {})).pi({}, ctx), context);
 	const provider = await testModelProvider(
 		server,

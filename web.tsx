@@ -5,6 +5,7 @@ import { defineFacet, Question, type Static, Translations } from "@earendil-work
 import { ChatBubbleIcon, pageHold, requestForm } from "@earendil-works/pi-roam/v1/web";
 import { useLayoutEffect } from "react";
 import { messages } from "./messages.ts";
+import { PageAnswers } from "./page-answers.tsx";
 import { PinnedPanel } from "./pinned.tsx";
 import { QuestionFirst } from "./question-first.tsx";
 import { QuestionForm } from "./question-form.tsx";
@@ -22,6 +23,7 @@ export default defineFacet((_host, self) => {
 	pageHold(self, SelectableQuestions);
 	pageHold(self, PinnedPanel);
 	pageHold(self, QuestionFirst);
+	pageHold(self, PageAnswers);
 });
 
 /** The question alone: its other lines stand in the form. */

@@ -23,6 +23,7 @@ export const messages = questionsPlugin.messages({
 		pin: "Pin",
 		pinned: "Pinned",
 		showAll: "Show all of it",
+		showQuestion: "Show the question",
 		showNextOnly: "Show only the next step",
 		popOut: "Pop out",
 		tryAgain: "Try again",
@@ -34,6 +35,8 @@ export const messages = questionsPlugin.messages({
 		/** `choice`: the name of the one picked; empty for none and for words of one's own. */
 		send: (choice: string, hasWords: boolean) =>
 			choice === "" ? "Send" : `Send: ${choice}${hasWords ? WITH_WORDS : ""}`,
+		/** The same where the choice's name says what is done, as "Send it to Ann". */
+		doIt: (choice: string, hasWords: boolean) => (choice === "" ? "Send" : `${choice}${hasWords ? WITH_WORDS : ""}`),
 		/** After a choice's name, while the person's own words go with it. */
 		withWords: WITH_WORDS,
 		sending: "Sending…",
