@@ -5,9 +5,11 @@
  */
 export function toMessageBox(card: Element): void {
 	if (isTouched()) return;
-	let around = card.closest("[data-coding-app] [data-follows-end]")?.parentElement;
+	let around = card.closest(CHAT)?.parentElement;
 	while (around && around.querySelector(BOX) === null) around = around.parentElement;
-	around?.querySelector<HTMLElement>(BOX)?.focus({ preventScroll: true });
+	// Around more than one chat, whose box it is can't be told.
+	if (around?.querySelectorAll(CHAT).length !== 1) return;
+	around.querySelector<HTMLElement>(BOX)?.focus({ preventScroll: true });
 }
 
 /** Whether the page is worked by touch. */
@@ -15,5 +17,6 @@ export function isTouched(): boolean {
 	return matchMedia("(pointer: coarse)").matches;
 }
 
-/** Roam's message box. It has no name for plugins. */
+/** Roam's list of a chat's messages, and its message box. They have no names for plugins. */
+const CHAT = "[data-coding-app] [data-follows-end]";
 const BOX = "[data-message]";

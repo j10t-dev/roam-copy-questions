@@ -38,7 +38,7 @@ export function QuestionForm(props: Props) {
 		if (isOver) draft.remove();
 	}, [isOver, draft]);
 	// While Roam rereads the question the form stays, so the box keeps its caret.
-	if (canAnswer || refreshing) return <AnswerForm {...props} />;
+	if (canAnswer || refreshing) return <AnswerForm key={request} {...props} />;
 	return (
 		<Stack align="stretch" className={styles.form} data-question-form={request} gap="small">
 			<QuestionParts parts={parts} session={session} />
@@ -66,7 +66,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const [draft, change] = usePageSlot(DraftSlot, request);
 	const onePress = isOnePress(input, parts);
 	const picked = onePress || (draft.picked === "" && choices.length === 0) ? OWN : draft.picked;
-	// The block just pressed, until the answer is there and its question goes, or the send failed.
+	// The block pressed last, unless something else was done since.
 	const [pressed, setPressed] = useState<string>();
 	const sent = (pending || !canAnswer) && !failed ? pressed : undefined;
 	const ticked = new Set(draft.ticked);
@@ -83,14 +83,15 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const tooLong =
 		canAnswer && (isTooLong(text) || (pressed !== undefined && isTooLong(withWords(pressed, draft.written))));
 	// The draft stays until the question is over: a send can fail.
-	const send = (text: string) => {
+	const send = (text: string, block?: string) => {
+		setPressed(block);
 		if (canAnswer && !pending && isAnswer(text)) void answer({ text });
 	};
 	const error = tooLong ? t("tooLong") : canAnswer && failed ? t("sendFailed") : undefined;
 	// A question without a session is a plugin's own code's, which may count on getting one of its choices.
 	const takesOwnWords = input.choices === undefined || session !== undefined;
 	const box = (
-		<Field.Root className={styles.box} invalid={tooLong}>
+		<Field.Root className={styles.box} invalid={canAnswer && isTooLong(text)}>
 			<TextArea
 				aria-describedby={error && errorId}
 				aria-label={t(choices.length > 0 ? "ownAnswer" : "answer")}
@@ -103,7 +104,10 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 					event.preventDefault();
 					send(text);
 				}}
-				onValueChange={(written) => change({ ...draft, picked: picked || OWN, written })}
+				onValueChange={(written) => {
+					setPressed(undefined);
+					change({ ...draft, picked: picked || OWN, written });
+				}}
 				placeholder={t(choices.length > 0 ? "ownAnswerPlaceholder" : "answer")}
 				rows={choices.length > 0 ? 1 : compact ? 2 : 4}
 				value={draft.written}
@@ -135,8 +139,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 											hasWords={hasWords}
 											onSend={(block) => {
 												const text = withWords(choice, draft.written);
-												setPressed(choice);
-												send(text);
+												send(text, choice);
 												if (isAnswer(text)) toMessageBox(block);
 											}}
 										/>
@@ -195,7 +198,10 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 							data-question-decline=""
 							disabled={pending || !canAnswer}
 							hierarchy="tertiary"
-							onClick={() => void decline()}
+							onClick={() => {
+								setPressed(undefined);
+								void decline();
+							}}
 							type="button"
 						>
 							{t("decline")}

@@ -29,7 +29,7 @@ export function ChoiceBlock({
 				if (canSend && !isForInside(event) && !isSelecting(event)) onSend(event.currentTarget);
 			}}
 			onKeyDown={(event) => {
-				if (!canSend || isForInside(event) || (event.key !== "Enter" && event.key !== " ")) return;
+				if (!canSend || isForInside(event) || !isPress(event)) return;
 				event.preventDefault();
 				onSend(event.currentTarget);
 			}}
@@ -57,6 +57,11 @@ export function SentBlock({
 			{t(isThere ? "sentChoice" : "sendingChoice", readLine(readChoice(choice).label), hasWords)}
 		</output>
 	);
+}
+
+/** Whether a key presses a button: one held down since before, or part of a shortcut, doesn't. */
+function isPress({ key, repeat, shiftKey, ctrlKey, altKey, metaKey }: KeyboardEvent): boolean {
+	return (key === "Enter" || key === " ") && !(repeat || shiftKey || ctrlKey || altKey || metaKey);
 }
 
 /** Whether a press was for a link, a file's chip or a Copy button among the block's words. */

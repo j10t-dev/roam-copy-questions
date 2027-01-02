@@ -102,6 +102,30 @@ describe("an answer that is one of a few", () => {
 		await page.browser.wait(`document.querySelector("${CARD} [role=alert]") !== null`);
 		assert.equal(await page.browser.evaluate(`document.querySelector("${CARD} textarea").value`), long);
 		assert.equal(await isOpen(), true);
+
+		// The words alone are short enough, and then no block may say that it was sent.
+		await page.browser.evaluate(`void new MutationObserver(() => {
+			if (document.querySelector("[data-question-sent]")) window.saidSent = true;
+		}).observe(document.body, { childList: true, subtree: true })`);
+		await page.browser.click(`${CARD} button[type=submit]`);
+		assert.equal(await page.answerToAgent(), long);
+		assert.equal(await page.browser.evaluate("window.saidSent === true"), false);
+	});
+
+	it("GIVEN the focus on a block WHEN Shift+Space or a held Enter reaches it THEN nothing is sent", async () => {
+		page = await roam.ask(ASKED);
+		await page.browser.evaluate(`document.querySelector(${JSON.stringify(BLOCK)}).focus()`);
+
+		await page.browser.call("Input.dispatchKeyEvent", { type: "rawKeyDown", key: " ", code: "Space", modifiers: 8 });
+		await page.browser.call("Input.dispatchKeyEvent", {
+			type: "rawKeyDown",
+			key: "Enter",
+			code: "Enter",
+			autoRepeat: true,
+		});
+
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		assert.equal(await isOpen(), true);
 	});
 
 	it("GIVEN a block pressed in the Inbox WHEN the answer is there THEN the block says what was sent, and nothing else can be pressed", async () => {
