@@ -17,6 +17,7 @@ import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import { ChoiceBlock, SentBlock } from "./choice-block.tsx";
 import { ChoiceWords } from "./choice-words.tsx";
 import { DraftSlot, OWN } from "./draft.ts";
+import { isTouched, toMessageBox } from "./message-box.ts";
 import { messages } from "./messages.ts";
 import { PinButton, usePinned } from "./pinned.tsx";
 import { QuestionParts } from "./question-parts.tsx";
@@ -132,9 +133,11 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 											canSend={canAnswer && !pending}
 											choice={choice}
 											hasWords={hasWords}
-											onSend={() => {
+											onSend={(block) => {
+												const text = withWords(choice, draft.written);
 												setPressed(choice);
-												send(withWords(choice, draft.written));
+												send(text);
+												if (isAnswer(text)) toMessageBox(block);
 											}}
 										/>
 									</div>
@@ -255,5 +258,5 @@ function isAnswer(text: string): boolean {
 function isSendKey(event: globalThis.KeyboardEvent): boolean {
 	if (event.key !== "Enter" || event.shiftKey || event.altKey) return false;
 	if (event.isComposing || event.keyCode === 229) return false;
-	return event.ctrlKey || event.metaKey || !matchMedia("(pointer: coarse)").matches;
+	return event.ctrlKey || event.metaKey || !isTouched();
 }

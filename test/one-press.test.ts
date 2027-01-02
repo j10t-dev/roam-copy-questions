@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
-import { PHONE } from "@earendil-works/pi-roam/v1/testing";
+import { DESKTOP, PHONE } from "@earendil-works/pi-roam/v1/testing";
 import {
 	CARD,
 	dragOver,
@@ -110,6 +110,7 @@ describe("an answer that is one of a few", () => {
 
 		await page.browser.click(`${INBOX} [role=button][data-coding-answer^="1.6"]`);
 		assert.equal(await page.answerToAgent(), WALL);
+		assert.equal(await page.browser.evaluate(`document.activeElement.matches("[data-message]")`), false);
 
 		await page.openInbox("History");
 		await page.browser.wait(
@@ -117,6 +118,20 @@ describe("an answer that is one of a few", () => {
 		);
 		assert.equal(await count(`${INBOX} [role=button][data-coding-answer]`), 0);
 	});
+
+	for (const { where, viewport, isInBox } of [
+		{ where: "at a desk", viewport: DESKTOP, isInBox: true },
+		{ where: "on a phone, where it would bring up the keyboard", viewport: PHONE, isInBox: false },
+	])
+		it(`GIVEN a chat ${where} WHEN a block is pressed THEN the caret ${isInBox ? "stands" : "doesn't stand"} in the chat's message box, for a word after it`, async () => {
+			page = await roam.ask({ ...ASKED, viewport });
+			await page.browser.evaluate("document.activeElement.blur()");
+
+			await page.browser.click(BLOCK);
+			await page.answerToAgent();
+
+			assert.equal(await page.browser.evaluate(`document.activeElement.matches("[data-message]")`), isInBox);
+		});
 
 	it("GIVEN a question with steps WHEN it has choices THEN they are picked first and sent with the button", async () => {
 		page = await roam.ask({ ...ASKED, question: "Which wall?\n1. Put both on." });

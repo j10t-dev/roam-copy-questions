@@ -17,7 +17,7 @@ export function ChoiceBlock({
 	/** Whether words of the person's own go with it. */
 	readonly hasWords: boolean;
 	readonly canSend: boolean;
-	readonly onSend: () => void;
+	readonly onSend: (block: Element) => void;
 }): ReactNode {
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: Firefox lets no text in a button be selected
@@ -26,12 +26,12 @@ export function ChoiceBlock({
 			className={styles.block}
 			data-coding-answer={choice}
 			onClick={(event) => {
-				if (canSend && !isForInside(event) && !isSelecting(event)) onSend();
+				if (canSend && !isForInside(event) && !isSelecting(event)) onSend(event.currentTarget);
 			}}
 			onKeyDown={(event) => {
 				if (!canSend || isForInside(event) || (event.key !== "Enter" && event.key !== " ")) return;
 				event.preventDefault();
-				onSend();
+				onSend(event.currentTarget);
 			}}
 			role="button"
 			tabIndex={canSend ? 0 : -1}

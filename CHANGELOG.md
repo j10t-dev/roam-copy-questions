@@ -1,3 +1,15 @@
+## [0.10.0]
+
+### Added
+
+- An answer that is one of a few is sent with one press. Each choice is a block. With steps to do first, a choice is still
+  picked and then sent with the button.
+- After that press, in a chat at a computer, the caret stands in the chat's message box, for a word after the answer.
+
+### Fixed
+
+- A choice and the words written beside it both reach the agent. Before, one of them was lost.
+
 ## [0.9.1]
 
 ### Added
