@@ -181,6 +181,16 @@ async function questionPage(
 	};
 }
 
+/** Waits in the page until `range` stands still: a chat may scroll on its own. */
+export function untilStill(range: string): string {
+	return `for (let top, still = 0; still < 5; ) {
+			await new Promise(requestAnimationFrame);
+			const now = ${range}.getBoundingClientRect().top;
+			still = now === top ? still + 1 : 0;
+			top = now;
+		}`;
+}
+
 /** Drags the mouse over `text` inside `within`, and answers what the browser then has selected. */
 export async function dragOver({ browser }: QuestionPage, text: string, within: string): Promise<string> {
 	const { from, to } = await browser.evaluate<
@@ -201,13 +211,7 @@ export async function dragOver({ browser }: QuestionPage, text: string, within: 
 			before += node.length;
 		}
 		words.startContainer.parentElement.scrollIntoView({ block: "center" });
-		// A chat may still scroll on its own.
-		for (let top, still = 0; still < 5; ) {
-			await new Promise(requestAnimationFrame);
-			const now = words.getBoundingClientRect().top;
-			still = now === top ? still + 1 : 0;
-			top = now;
-		}
+		${untilStill("words")}
 		const lines = [...words.getClientRects()].filter(({ width }) => width > 0);
 		const first = lines[0];
 		const last = lines.at(-1);

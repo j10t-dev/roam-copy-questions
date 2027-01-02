@@ -18,6 +18,7 @@ import {
 	type QuestionRoam,
 	questionRoam,
 	REASON,
+	untilStill,
 } from "./question-page.ts";
 
 const ADDRESS = "http://127.0.0.1:9/w/01a2d24a-434c-731b-915e-1252ae41bc8f/#a.1VC_b?app=pi.coding.app";
@@ -145,7 +146,7 @@ async function openNewest({ browser }: QuestionPage): Promise<void> {
 
 /** A press without a move on the first letters of `text`. */
 async function press({ browser }: QuestionPage, text: string, within: string): Promise<void> {
-	const at = await browser.evaluate<{ x: number; y: number }>(`(() => {
+	const at = await browser.evaluate<{ x: number; y: number }>(`(async () => {
 		getSelection().removeAllRanges();
 		const texts = document.createTreeWalker(document.querySelector("${within}"), NodeFilter.SHOW_TEXT);
 		while (texts.nextNode()) {
@@ -154,6 +155,7 @@ async function press({ browser }: QuestionPage, text: string, within: string): P
 			const letters = document.createRange();
 			letters.setStart(texts.currentNode, 0);
 			letters.setEnd(texts.currentNode, 3);
+			${untilStill("letters")}
 			const { left, top, bottom } = letters.getBoundingClientRect();
 			return { x: left + 4, y: (top + bottom) / 2 };
 		}
