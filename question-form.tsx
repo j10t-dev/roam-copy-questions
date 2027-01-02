@@ -40,8 +40,9 @@ export function QuestionForm(props: Props) {
 	}, [isOver, draft]);
 	// While Roam rereads the question the form stays, so the box keeps its caret.
 	if (canAnswer || refreshing) return <AnswerForm key={request} {...props} />;
-	// In the chat what was answered stands above it, so the rest of the question is out of the way.
-	if (compact && status === "resolved" && !isUnfolded && parts.length > 0)
+	// In the chat what was answered stands above it, so the rest is out of the way, but for a command still to be copied.
+	const hasCommand = parts.some(({ kind }) => kind === "command");
+	if (compact && status === "resolved" && !isUnfolded && parts.length > 0 && !hasCommand)
 		return (
 			<Stack align="start">
 				<Button hierarchy="tertiary" onClick={() => setIsUnfolded(true)} type="button">

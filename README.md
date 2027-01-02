@@ -56,7 +56,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   words reach the agent as `On the page: …`. With `{ kind: "watch", request }` it hears how the question stands, now and
   at each change: `{ kind: "question", state, request, said }`, where `state` is `open`, `answered`, `over` or `none`, so
   that it stops asking once it was answered in the chat. Every agent is told in its prompt.
-- **Once answered,** the card in the chat shows the answer alone, and the rest under "Show the question".
+- **Once answered,** the card in the chat shows the answer alone, and the rest under "Show the question", unless it has a
+  command, which may still be copied.
 - **Where a chat opens:** Roam opens every chat at its end, which can leave the heading of a tall question above the
   screen. Then the chat is opened at the question instead, as a link to that message opens it. It is left alone once the
   person touched the page, and when they come Back to it.
