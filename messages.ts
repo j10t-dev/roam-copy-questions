@@ -1,5 +1,7 @@
 import { questionsPlugin } from "./plugin.ts";
 
+const WITH_WORDS = ", with your words";
+
 /** The plugin's texts people read, by key: Roam's own words for its question card, and the box's. */
 export const messages = questionsPlugin.messages({
 	en: {
@@ -29,9 +31,12 @@ export const messages = questionsPlugin.messages({
 		step: (at: number, of: number) => `Step ${at} of ${of}`,
 		allDone: "All done. Open it to answer.",
 		/** `choice`: the name of the one picked; empty for none and for words of one's own. */
-		send: (choice: string) => (choice === "" ? "Send" : `Send: ${choice}`),
+		send: (choice: string, hasWords: boolean) =>
+			choice === "" ? "Send" : `Send: ${choice}${hasWords ? WITH_WORDS : ""}`,
+		/** After a choice's name, while the person's own words go with it. */
+		withWords: WITH_WORDS,
 		sending: "Sending…",
-		sendingChoice: (choice: string) => `Sending: ${choice}`,
-		sentChoice: (choice: string) => `Sent: ${choice}`,
+		sendingChoice: (choice: string, hasWords: boolean) => `Sending: ${choice}${hasWords ? WITH_WORDS : ""}`,
+		sentChoice: (choice: string, hasWords: boolean) => `Sent: ${choice}${hasWords ? WITH_WORDS : ""}`,
 	},
 });

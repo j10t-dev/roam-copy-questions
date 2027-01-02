@@ -57,15 +57,27 @@ describe("answering a question in one's own words", () => {
 		assert.equal(await page.answerToAgent(), WRITTEN);
 	});
 
-	it("GIVEN a written answer WHEN a choice is picked instead THEN the words stay and the agent gets the choice", async () => {
+	it("GIVEN a written answer WHEN a choice is picked too THEN Send says that both go, and the agent gets both", async () => {
 		page = await roam.ask(WITH_A_STEP);
 		await write(page, CARD, WRITTEN);
 
 		await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
 
-		assert.equal(await written(page, CARD), WRITTEN);
+		await page.browser.wait(
+			`document.querySelector("${CARD} button[type=submit]").textContent.endsWith(", with your words")`,
+		);
 		await submit(page, CARD);
-		assert.equal(await page.answerToAgent(), CHOICE);
+		assert.equal(await page.answerToAgent(), `${CHOICE}\nIn my words: ${WRITTEN}`);
+	});
+
+	it("GIVEN a picked choice WHEN words are written after it THEN it stays picked, and the agent gets both", async () => {
+		page = await roam.ask(WITH_A_STEP);
+		await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
+
+		await write(page, CARD, WRITTEN);
+
+		await submit(page, CARD);
+		assert.equal(await page.answerToAgent(), `${CHOICE}\nIn my words: ${WRITTEN}`);
 	});
 
 	it("GIVEN the caret in the box WHEN arrow keys are pressed and then Ctrl+Enter THEN the written answer is sent", async () => {
@@ -83,7 +95,7 @@ describe("answering a question in one's own words", () => {
 		{ name: "Enter", key: ENTER },
 		{ name: "Ctrl+Enter", key: CTRL_ENTER },
 	])
-		it(`GIVEN written words and a picked choice WHEN ${name} is pressed in the box THEN the words are sent, not the choice`, async () => {
+		it(`GIVEN written words and a picked choice WHEN ${name} is pressed in the box THEN both are sent, as Send says`, async () => {
 			page = await roam.ask(WITH_A_STEP);
 			await write(page, CARD, WRITTEN);
 			await page.browser.click(`[data-coding-answer="${CHOICE}"]`);
@@ -91,7 +103,7 @@ describe("answering a question in one's own words", () => {
 			await page.browser.click(`${CARD} textarea`);
 			await press(page, key);
 
-			assert.equal(await page.answerToAgent(), WRITTEN);
+			assert.equal(await page.answerToAgent(), `${CHOICE}\nIn my words: ${WRITTEN}`);
 		});
 
 	it("GIVEN an empty box and a picked choice WHEN Enter is pressed in the box THEN the choice is sent", async () => {

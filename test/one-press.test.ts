@@ -77,6 +77,33 @@ describe("an answer that is one of a few", () => {
 		assert.equal(await page.answerToAgent(), "Neither");
 	});
 
+	it("GIVEN words in the box WHEN a block is pressed THEN each block said that they go with it, and the agent gets the choice and the words", async () => {
+		page = await roam.ask(ASKED);
+		const saying = () =>
+			page.browser.evaluate<number>(
+				`[...document.querySelectorAll("${CARD} [role=button][data-coding-answer]")].filter((block) => block.innerText.includes(", with your words")).length`,
+			);
+		assert.equal(await saying(), 0);
+
+		await page.browser.type(`${CARD} textarea`, "Sand it first ");
+		assert.equal(await saying(), 2);
+		await page.browser.click(BLOCK);
+
+		assert.equal(await page.answerToAgent(), `${WALL}\nIn my words: Sand it first`);
+	});
+
+	it("GIVEN words that are too long together with a choice WHEN its block is pressed THEN the card says so, and nothing is lost", async () => {
+		page = await roam.ask(ASKED);
+		const long = "a".repeat(3_990);
+		await page.browser.type(`${CARD} textarea`, long);
+
+		await page.browser.click(BLOCK);
+
+		await page.browser.wait(`document.querySelector("${CARD} [role=alert]") !== null`);
+		assert.equal(await page.browser.evaluate(`document.querySelector("${CARD} textarea").value`), long);
+		assert.equal(await isOpen(), true);
+	});
+
 	it("GIVEN a block pressed in the Inbox WHEN the answer is there THEN the block says what was sent, and nothing else can be pressed", async () => {
 		page = await roam.ask(ASKED);
 		await page.openInbox();

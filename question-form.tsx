@@ -45,7 +45,7 @@ export function QuestionForm(props: Props) {
 				status === "resolved" &&
 				mine &&
 				(isOnePress(input, parts) && input.choices?.includes(mine.text) ? (
-					<SentBlock choice={mine.text} isThere />
+					<SentBlock choice={mine.text} hasWords={false} isThere />
 				) : (
 					<>
 						<Separator />
@@ -72,10 +72,15 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const [, pin] = usePinned(request);
 	const hasSteps = parts.some(({ kind }) => kind === "step");
 	const choice = choices[Number(picked || Number.NaN)] ?? "";
+	const hasWords = draft.written.trim() !== "";
 	const text =
-		picked === OWN ? draft.written : input.choices === undefined ? withTicked(choice, parts, ticked) : choice;
+		picked === OWN
+			? draft.written
+			: withWords(input.choices === undefined ? withTicked(choice, parts, ticked) : choice, draft.written);
 	const canSubmit = canAnswer && isAnswer(text);
-	const tooLong = canAnswer && text.trim() !== "" && !canSubmit;
+	const isTooLong = (text: string) => text.trim() !== "" && !isAnswer(text);
+	const tooLong =
+		canAnswer && (isTooLong(text) || (pressed !== undefined && isTooLong(withWords(pressed, draft.written))));
 	// The draft stays until the question is over: a send can fail.
 	const send = (text: string) => {
 		if (canAnswer && !pending && isAnswer(text)) void answer({ text });
@@ -95,14 +100,9 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 					if (/^(Arrow|Home|End)/.test(event.key)) event.stopPropagation();
 					if (!isSendKey(event.nativeEvent)) return;
 					event.preventDefault();
-					if (draft.written.trim() === "") {
-						send(text);
-						return;
-					}
-					change({ ...draft, picked: OWN });
-					send(draft.written);
+					send(text);
 				}}
-				onValueChange={(written) => change({ ...draft, picked: OWN, written })}
+				onValueChange={(written) => change({ ...draft, picked: picked || OWN, written })}
 				placeholder={t(choices.length > 0 ? "ownAnswerPlaceholder" : "answer")}
 				rows={choices.length > 0 ? 1 : compact ? 2 : 4}
 				value={draft.written}
@@ -125,15 +125,16 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 						<Stack align="stretch" gap="small">
 							{choices.map((choice) =>
 								choice === sent ? (
-									<SentBlock choice={choice} isThere={!pending} key={choice} />
+									<SentBlock choice={choice} hasWords={hasWords} isThere={!pending} key={choice} />
 								) : (
 									<div className={canAnswer || sent !== undefined ? undefined : styles.rereading} key={choice}>
 										<ChoiceBlock
 											canSend={canAnswer && !pending}
 											choice={choice}
+											hasWords={hasWords}
 											onSend={() => {
 												setPressed(choice);
-												send(choice);
+												send(withWords(choice, draft.written));
 											}}
 										/>
 									</div>
@@ -203,7 +204,9 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 							type="submit"
 						>
 							<span>
-								{pending && sent === undefined ? t("sending") : t("send", readLine(readChoice(choice).label))}
+								{pending && sent === undefined
+									? t("sending")
+									: t("send", readLine(readChoice(choice).label), choice !== "" && hasWords)}
 							</span>
 						</Button>
 					</Stack>
@@ -233,6 +236,12 @@ function withTicked(choice: string, parts: readonly QuestionPart[], ticked: Read
 	const done = steps.filter((step) => step.done);
 	if (choice === "" || done.length === 0 || done.length === steps.length) return choice;
 	return `${choice}\nTicked: ${done.map(({ text }) => text).join("; ")}`;
+}
+
+/** `choice` with what the person wrote beside it. The choice comes first and whole, so that it is still found in it. */
+function withWords(choice: string, written: string): string {
+	const words = written.trim();
+	return choice === "" || words === "" ? choice : `${choice}\nIn my words: ${words}`;
 }
 
 function isAnswer(text: string): boolean {

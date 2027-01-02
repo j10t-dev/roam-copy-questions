@@ -61,15 +61,15 @@ describe("a chat whose question waits", () => {
 		assert.equal(await page.browser.evaluate(`location.pathname.endsWith("/${page.session}")`), true);
 	});
 
-	it("GIVEN choices WHEN one is picked, and then words are written THEN the button names the choice it sends, and is plain Send without one", async () => {
+	it("GIVEN choices WHEN one is picked, and then words are written THEN the button names what it sends, and is plain Send before", async () => {
 		page = await roam.ask({ question: "Which ring?\n1. Put both on.", choices: LONG.choices });
 		assert.equal(await button(), "Send");
 
 		await page.browser.click(`${CARD} [data-coding-answer^="A:"]`);
 		assert.equal(await button(), "Send: A: 1.6 mm wall");
 
-		await page.browser.type(`${CARD} textarea`, "Neither");
-		assert.equal(await button(), "Send");
+		await page.browser.type(`${CARD} textarea`, "Sand it first");
+		assert.equal(await button(), "Send: A: 1.6 mm wall, with your words");
 	});
 
 	it("GIVEN a choice with a long name on a phone WHEN it is picked THEN its name is cut and the page is no wider than the screen", async () => {

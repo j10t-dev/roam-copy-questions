@@ -9,10 +9,13 @@ import styles from "./web.module.css";
 /** An answer that one press sends. */
 export function ChoiceBlock({
 	choice,
+	hasWords,
 	canSend,
 	onSend,
 }: {
 	readonly choice: string;
+	/** Whether words of the person's own go with it. */
+	readonly hasWords: boolean;
 	readonly canSend: boolean;
 	readonly onSend: () => void;
 }): ReactNode {
@@ -33,17 +36,25 @@ export function ChoiceBlock({
 			role="button"
 			tabIndex={canSend ? 0 : -1}
 		>
-			<ChoiceWords choice={choice} />
+			<ChoiceWords choice={choice} hasWords={hasWords} />
 		</div>
 	);
 }
 
 /** The answer that was pressed, in its place until its question goes. */
-export function SentBlock({ choice, isThere }: { readonly choice: string; readonly isThere: boolean }): ReactNode {
+export function SentBlock({
+	choice,
+	hasWords,
+	isThere,
+}: {
+	readonly choice: string;
+	readonly hasWords: boolean;
+	readonly isThere: boolean;
+}): ReactNode {
 	const { t } = useMessages(messages);
 	return (
 		<output className={styles.sent} data-question-sent="">
-			{t(isThere ? "sentChoice" : "sendingChoice", readLine(readChoice(choice).label))}
+			{t(isThere ? "sentChoice" : "sendingChoice", readLine(readChoice(choice).label), hasWords)}
 		</output>
 	);
 }

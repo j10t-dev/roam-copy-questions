@@ -39,6 +39,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
 - **One press:** where the answer is one of a few and there are no steps to do first, each choice is a block, and a press
   on it sends it. A drag over its words selects them, and a link or Copy button in it works as anywhere. The block then
   says "Sent" and its name until the question goes. With steps, a choice is picked first and sent with the button.
+- **A choice and words:** what is written in the box goes with the choice, under it as `In my words: …`. While there is
+  something in the box, each block says "with your words". Send and Enter beside the blocks send the words alone.
 - **The button** says what it sends: **Send: ** and the name of the choice picked.
 - **Where a chat opens:** Roam opens every chat at its end, which can leave the heading of a tall question above the
   screen. Then the chat is opened at the question instead, as a link to that message opens it. It is left alone once the

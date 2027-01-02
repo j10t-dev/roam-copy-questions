@@ -5,7 +5,14 @@ import { QuestionWords } from "./question-words.tsx";
 import styles from "./web.module.css";
 
 /** A choice's name, whether and why it is the agent's pick, and under them its note and what comes next. */
-export function ChoiceWords({ choice }: { readonly choice: string }) {
+export function ChoiceWords({
+	choice,
+	hasWords = false,
+}: {
+	readonly choice: string;
+	/** Whether to say that words of the person's own go with it. */
+	readonly hasWords?: boolean;
+}) {
 	const { t } = useMessages(messages);
 	const { label, why, note, next, recommended } = readChoice(choice);
 	return (
@@ -13,6 +20,7 @@ export function ChoiceWords({ choice }: { readonly choice: string }) {
 			<span className={styles.named}>
 				<span>
 					<QuestionWords text={label} />
+					{hasWords && t("withWords")}
 				</span>
 				{recommended && <span className={styles.pick}>{t("myPick")}</span>}
 			</span>
