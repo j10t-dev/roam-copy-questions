@@ -71,6 +71,7 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   a computer keep that window above all others. Closing it, or loading Roam's page again, puts the question back in
   the page.
 - **On a phone** it is one line with the next step beside the message box, and opens with a tap.
+- **Later** puts the question off until a time. Your move offers it; without that plugin it isn't there.
 - **Not needed any more** declines the question, which the agent is told.
 - **Roam's check:** Roam refuses an answer that is none of the choices. The server side replaces that one check. Who may
   answer, the length (up to 4,000 characters), the deadline and the first answer winning are still checked by Roam.

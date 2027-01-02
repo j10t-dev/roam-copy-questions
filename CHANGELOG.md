@@ -1,3 +1,14 @@
+## [0.14.0]
+
+### Added
+
+- "Later" stands beside "Not needed any more" on an open question, where Your move offers it.
+
+### Changed
+
+- Agents are told that the first thing sent from a page answers its question, also where more could follow.
+- "Show the question" on an answered one shows its page again, to go on with.
+
 ## [0.13.0]
 
 ### Added

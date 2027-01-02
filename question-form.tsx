@@ -11,8 +11,15 @@ import {
 	Text,
 	TextArea,
 } from "@earendil-works/elanor-react";
-import { checkValue, Question, type Static } from "@earendil-works/pi-roam/v1";
-import { type RequestFormProps, slotOf, useHost, useMessages, usePageSlot } from "@earendil-works/pi-roam/v1/web";
+import { checkValue, Question, type RequestId, type SessionId, type Static } from "@earendil-works/pi-roam/v1";
+import {
+	plugin,
+	type RequestFormProps,
+	slotOf,
+	useHost,
+	useMessages,
+	usePageSlot,
+} from "@earendil-works/pi-roam/v1/web";
 import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import { ChoiceBlock, SentBlock } from "./choice-block.tsx";
 import { ChoiceWords } from "./choice-words.tsx";
@@ -24,6 +31,9 @@ import { QuestionParts } from "./question-parts.tsx";
 import { asksForSend, type QuestionPart, readChoice, readLine, readQuestion } from "./question-text.ts";
 import { LeavesPage } from "./question-words.tsx";
 import styles from "./web.module.css";
+
+/** Puts the question off until a time. Your move keeps what is put off and draws this; without that plugin there is none. */
+const Later = plugin("j10t.your-move").component<{ readonly session: SessionId; readonly request: RequestId }>("later");
 
 type Props = RequestFormProps<Static<typeof Question.input>, Static<typeof Question.answer>>;
 
@@ -52,7 +62,8 @@ export function QuestionForm(props: Props) {
 		);
 	return (
 		<Stack align="stretch" className={styles.form} data-question-form={request} gap="small">
-			<QuestionParts parts={parts} session={session} />
+			{/* Unfolded again, its page is there to go on with. */}
+			<QuestionParts hasPages={isUnfolded} parts={parts} session={session} />
 			{!compact &&
 				status === "resolved" &&
 				mine &&
@@ -212,6 +223,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 					)}
 					<Stack align="center" direction="row" className={styles.buttons} gap="small" wrap="wrap">
 						{hasSteps && <PinButton request={request} />}
+						{session !== undefined && <Later request={request} session={session} />}
 						<Button
 							data-question-decline=""
 							disabled={pending || !canAnswer}

@@ -15,6 +15,7 @@ export function QuestionParts({
 	session,
 	ticked = NONE,
 	onTick,
+	hasPages = onTick !== undefined,
 }: {
 	readonly parts: readonly QuestionPart[];
 	/** The session that asks, where the reader may open it: a picture is a thing in it. */
@@ -22,6 +23,8 @@ export function QuestionParts({
 	/** The steps ticked, by their place in `parts`. */
 	readonly ticked?: ReadonlySet<number>;
 	readonly onTick?: (ticked: ReadonlySet<number>) => void;
+	/** Whether a picture is drawn here; else only its card. */
+	readonly hasPages?: boolean;
 }) {
 	if (parts.length === 0) return null;
 	return (
@@ -32,6 +35,7 @@ export function QuestionParts({
 					// biome-ignore lint/suspicious/noArrayIndexKey: a question's text never changes
 					key={at}
 					onDone={onTick && ((done) => onTick(withStep(ticked, at, done)))}
+					hasPages={hasPages}
 					part={part}
 					session={session}
 				/>
@@ -45,11 +49,13 @@ function Part({
 	session,
 	done,
 	onDone,
+	hasPages,
 }: {
 	readonly part: QuestionPart;
 	readonly session: SessionId | undefined;
 	readonly done: boolean;
 	readonly onDone: ((done: boolean) => void) | undefined;
+	readonly hasPages: boolean;
 }): ReactNode {
 	const { t } = useMessages(messages);
 	switch (part.kind) {
@@ -81,9 +87,7 @@ function Part({
 				</CodeSnippet>
 			);
 		case "picture":
-			return session === undefined ? null : (
-				<Picture inside={onDone !== undefined} session={session} thing={part.thing} />
-			);
+			return session === undefined ? null : <Picture inside={hasPages} session={session} thing={part.thing} />;
 	}
 }
 

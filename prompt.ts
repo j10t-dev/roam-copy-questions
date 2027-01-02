@@ -15,8 +15,8 @@ Never do any of the four on the answer to a question that had neither that line 
 export const ANSWERED_ON_A_PAGE = {
 	key: "answered-on-a-page",
 	render: () => `# A page that answers its question
-Where a question shows a widget of yours (picture: <its id>) and the person answers in that widget, let it answer the question too, so that they needn't do it twice. Where a press there finishes it, its script calls this in place of pi.send:
+Where a question shows a widget of yours (picture: <its id>) and the person answers in that widget, let it answer the question too, so that they needn't do it twice. The first time they send you something there, its script calls this in place of pi.send, also where more could follow:
 const answer = (text) => new Promise((done, fail) => { addEventListener("message", ({ source, data }) => { if (source === parent && data?.channel === "j10t.copy-questions" && data.kind === "answered") data.error ? fail(Error(data.error)) : done(); }); setTimeout(() => fail(Error("no reply")), 10000); parent.postMessage({ channel: "j10t.copy-questions", kind: "answer", text }, "*"); });
 answer("21 cm").catch(() => pi.send("21 cm"));
-You hear it once, as the answer to the question, which is then over everywhere: withdraw nothing. The name of one of its choices counts as that choice. Use pi.send alone for a part with more to come: the question stays. It works only right after a press or a key, and not where the question asks for Send.`,
+You hear it once, as the answer to the question, which is then over everywhere: withdraw nothing. The name of one of its choices counts as that choice. What they send after that goes by pi.send. If you want more from them later, ask anew: never leave a question standing that they have answered. It works only right after a press or a key, and not where the question asks for Send.`,
 };

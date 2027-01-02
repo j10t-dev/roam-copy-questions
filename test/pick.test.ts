@@ -29,8 +29,11 @@ import { createElement } from "react";
 const Droid = plugin("j10t.your-move").component<{ readonly session: string }>("droid");
 const Drawn = ({ session }: { readonly session: string }) =>
 	createElement("img", { alt: "", width: 24, height: 22, "data-droid-of": session });
+const Later = plugin("j10t.your-move").component<{ readonly session: string; readonly request: string }>("later");
+const Put = ({ session, request }: { readonly session: string; readonly request: string }) =>
+	createElement("button", { type: "button", "data-later-of": session + " " + request }, "Later");
 export default defineFacet((_host, self) => {
-	self.contribute(Components, [componentOf(Droid, Drawn)]);
+	self.contribute(Components, [componentOf(Droid, Drawn), componentOf(Later, Put)]);
 });
 `,
 	};
@@ -96,6 +99,34 @@ for (const hasDroid of [true, false])
 				assert.equal(color, facts[0]?.color);
 				assert.notEqual(color, facts[1]?.color);
 				assert.deepEqual(droids, hasDroid ? [page.session] : []);
+				assert.equal(await page.browser.evaluate("document.documentElement.scrollWidth"), viewport.width);
+			});
+
+		for (const { where, viewport } of [
+			{ where: "desk", viewport: DESKTOP },
+			{ where: "phone", viewport: PHONE },
+		])
+			it(`GIVEN an open question on a ${where} WHEN it is shown THEN Later ${hasDroid ? "stands left of Not needed any more, and knows its question" : "isn't there"}`, async () => {
+				page = await roam.ask({ question: "Which wall?", choices: [WALL, "1.2 mm wall"], viewport });
+
+				const [later, decline, request] = await page.browser.evaluate<
+					[
+						{ of: string; right: number; top: number; bottom: number } | null,
+						{ left: number; top: number },
+						string,
+					]
+				>(`(() => {
+					const later = document.querySelector("${CARD} [data-later-of]");
+					const { right, top, bottom } = later?.getBoundingClientRect() ?? {};
+					return [
+						later && { of: later.dataset.laterOf, right, top, bottom },
+						document.querySelector("${CARD} [data-question-decline]").getBoundingClientRect().toJSON(),
+						document.querySelector("${CARD} form").dataset.questionForm,
+					];
+				})()`);
+				if (!hasDroid) return assert.equal(later, null);
+				assert.equal(later?.of, `${page.session} ${request}`);
+				assert.ok(later.right <= decline.left && later.bottom > decline.top);
 				assert.equal(await page.browser.evaluate("document.documentElement.scrollWidth"), viewport.width);
 			});
 
