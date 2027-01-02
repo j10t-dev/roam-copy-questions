@@ -17,13 +17,14 @@ const TAKEN_BY = ["pointerdown", "touchstart", "wheel", "keydown"] as const;
 /** On every page, for as long as the page lives. */
 export function QuestionFirst(): ReactNode {
 	const screen = useScreenId();
+	const place = placeShown();
 	const [cutOff, setCutOff] = useState<RequestId>();
 	// Back leads to a screen seen before, which Roam puts where the person left it.
 	const seen = useRef(new Set<string>());
+	// biome-ignore lint/correctness/useExhaustiveDependencies: by the place alone, as another tab of it is a screen too
 	useEffect(() => {
 		setCutOff(undefined);
 		if (seen.current.has(screen)) return;
-		seen.current.add(screen);
 		const over = new AbortController();
 		const from = Date.now();
 		let before: string | undefined;
@@ -40,8 +41,16 @@ export function QuestionFirst(): ReactNode {
 		for (const type of TAKEN_BY)
 			addEventListener(type, () => over.abort(), { capture: true, passive: true, signal: over.signal });
 		return () => over.abort();
+	}, [place]);
+	useEffect(() => {
+		seen.current.add(screen);
 	}, [screen]);
-	return cutOff === undefined ? null : <ToQuestion key={`${screen}/${cutOff}`} request={cutOff} />;
+	return cutOff === undefined ? null : <ToQuestion key={`${place}/${cutOff}`} request={cutOff} />;
+}
+
+/** The chat or workspace the address names, without which of its tabs is in front. */
+function placeShown(): string | undefined {
+	return location.pathname.split("/-/")[0]!.split("/").at(-1);
 }
 
 /** The newest waiting question of the chat open, where its heading is above what shows of that chat. */

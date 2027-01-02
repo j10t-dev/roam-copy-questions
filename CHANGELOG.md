@@ -1,3 +1,12 @@
+## [0.14.1]
+
+### Fixed
+
+- Opening a file, a page or another tab beside a chat with a tall question went back to the chat after a moment.
+- A page of the agent's in the popped out window looked like it could be answered there and reached nobody. Its card stands there instead and opens it in Roam.
+- A page in an older question's card was told of a newer question that shows the same page, and answered nothing.
+- A page heard nothing of its question when the connection was lost as that was read.
+
 ## [0.14.0]
 
 ### Added

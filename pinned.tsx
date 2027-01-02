@@ -43,7 +43,7 @@ import {
 } from "react";
 import { DraftSlot } from "./draft.ts";
 import { messages } from "./messages.ts";
-import { canOpenOwnWindow, followInRoam, openOwnWindow } from "./own-window.ts";
+import { canOpenOwnWindow, followInRoam, InOwnWindow, openOwnWindow } from "./own-window.ts";
 import styles from "./pinned.module.css";
 import { readLine, readQuestion } from "./question-text.ts";
 import { useOnScreen } from "./use-on-screen.ts";
@@ -159,7 +159,9 @@ function Panel(props: PanelProps): ReactNode {
 	if (!isPopped && isOnScreen && justPinned !== pinned.request) return null;
 	const whole = <WholeQuestion request={pinned.request} state={state} />;
 	return isPopped ? (
-		<OwnWindow>{whole}</OwnWindow>
+		<InOwnWindow value={true}>
+			<OwnWindow>{whole}</OwnWindow>
+		</InOwnWindow>
 	) : (
 		<FloatingPanel {...props} shown={shown}>
 			{whole}

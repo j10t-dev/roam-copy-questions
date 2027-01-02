@@ -40,12 +40,25 @@ describe("a page that is shown with a question", () => {
 		);
 	const ask = async (options: Parameters<QuestionRoam["ask"]>[0]) => {
 		page = await roam.ask({ question: STEPS, choices: null, ...options });
+		await listen(`${CARD} iframe`);
+	};
+	const listen = async (frame: string) => {
 		await page.browser.evaluate(
 			`void (window.heard = [], addEventListener("message", ({ data }) => { if (data?.heard) window.heard.push(data.heard); }))`,
 		);
-		await page.browser.wait(`document.querySelector("${CARD} iframe") !== null`);
-		await page.browser.settled(`${CARD} iframe`);
+		await page.browser.wait(`document.querySelector("${frame}") !== null`);
+		await page.browser.settled(frame);
 		await new Promise((resolve) => setTimeout(resolve, 500));
+	};
+	/** Asks with a page that runs `onPress`, by default watches its question, opens that page by itself, and answers its id. */
+	const openAlone = async (onPress = 'tell({ kind: "watch" })') => {
+		await ask({ widget: pageThat(onPress) });
+		const widget = await page.browser.evaluate<string>(
+			`new URL(document.querySelector("${CARD} iframe").src).pathname.split("/").at(-2)`,
+		);
+		await page.open(`/at/w/${page.session}/t/${widget}`);
+		await listen("iframe");
+		return widget;
 	};
 	const pressPage = () => page.browser.click(`${CARD} iframe`);
 
@@ -57,7 +70,8 @@ describe("a page that is shown with a question", () => {
 		assert.equal(await page.answerToAgent(), "On the page: 21 cm ish");
 		await page.browser.wait(`document.querySelector("${CARD} form") === null`);
 		assert.equal(await page.browser.evaluate(`document.querySelector("${CARD} iframe") === null`), true);
-		assert.deepEqual(await heard("answered"), [{ channel: "j10t.copy-questions", kind: "answered", id: "1" }]);
+		// The page may be gone with the card before it hears that its answer was taken.
+		assert.ok((await heard("answered")).every(({ error }) => error === undefined));
 	});
 
 	it("WHEN the answer there is the name of a choice THEN the agent gets the choice as it wrote it", async () => {
@@ -126,17 +140,7 @@ describe("a page that is shown with a question", () => {
 	});
 
 	it("WHEN it stands open by itself and the question is answered elsewhere THEN it hears that, and what was said", async () => {
-		await ask({ widget: pageThat('tell({ kind: "watch" })') });
-		const widget = await page.browser.evaluate<string>(
-			`new URL(document.querySelector("${CARD} iframe").src).pathname.split("/").at(-2)`,
-		);
-		await page.open(`/at/w/${page.session}/t/${widget}`);
-		await page.browser.evaluate(
-			`void (window.heard = [], addEventListener("message", ({ data }) => { if (data?.heard) window.heard.push(data.heard); }))`,
-		);
-		await page.browser.wait(`document.querySelector("iframe") !== null`);
-		await page.browser.settled("iframe");
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		await openAlone();
 		await page.browser.click("iframe");
 		await page.browser.wait(`window.heard.at(-1)?.state === "open"`);
 
@@ -146,4 +150,56 @@ describe("a page that is shown with a question", () => {
 		assert.equal((await heard("question")).at(-1)?.said, "210 mm");
 		assert.equal(await page.answerToAgent(), "210 mm");
 	});
+
+	it("WHEN the person answers on it where it stands open by itself THEN it hears that its answer was taken", async () => {
+		await openAlone(ANSWERS);
+
+		await page.browser.click("iframe");
+
+		assert.equal(await page.answerToAgent(), "On the page: 21 cm ish");
+		await page.browser.wait("window.heard.length > 0");
+		assert.deepEqual(await heard("answered"), [{ channel: "j10t.copy-questions", kind: "answered", id: "1" }]);
+	});
+
+	it("WHEN a newer question shows the same page THEN the page in the older one's card hears of the older", async () => {
+		const widget = await openAlone();
+		const older = page.session;
+		page = await roam.ask({ question: `And now?\npicture: ${widget}`, choices: null });
+		await page.open(`/at/w/${older}`);
+		await listen(`${CARD} iframe`);
+		const asked = await page.browser.evaluate<string>(
+			`document.querySelector("${CARD} [data-question-form]").dataset.questionForm`,
+		);
+
+		await pressPage();
+
+		await page.browser.wait(`window.heard.some(({ kind }) => kind === "question")`);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		const last = await page.browser.evaluate<{ request?: string }>("window.heard.at(-1)");
+		assert.equal(last.request, asked);
+	});
+
+	it("GIVEN the connection is lost as the questions are read WHEN it comes back THEN the page hears how its question stands", async () => {
+		await openAlone();
+		await page.browser.evaluate(LOSES_NEXT_READ);
+
+		await page.browser.click("iframe");
+
+		await page.browser.wait("window.losesRead === false");
+		await page.browser.wait(`window.heard.at(-1)?.state === "open"`);
+	});
 });
+
+/** Has the page's connection go down as it next asks for the questions, known by how many it asks for. */
+const LOSES_NEXT_READ = `
+	const send = WebSocket.prototype.send;
+	window.losesRead = true;
+	WebSocket.prototype.send = function (data) {
+		const text = typeof data === "string" ? data : new TextDecoder().decode(data);
+		if (window.losesRead && text.includes('{"limit":100}')) {
+			window.losesRead = false;
+			this.close();
+		} else send.call(this, data);
+	};
+	undefined;
+`;

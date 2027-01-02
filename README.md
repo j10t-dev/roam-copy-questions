@@ -102,6 +102,8 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   30 rows of a chat are drawn as it opens: a question further up is not looked for.
 - More that it takes from Roam 1.12's insides: the marks of a chat's list and of its chats app, the mark of the message box it moves aside for, and that Roam's
   dialogs leave live regions of the page usable, as which the panel is marked.
+- A page an agent made isn't drawn in the popped out window, as Roam listens to such a page in its own window alone. Its
+  card stands there and opens it in Roam.
 - The popped out window closes when Roam's page is closed or loaded again.
 
 ## Develop

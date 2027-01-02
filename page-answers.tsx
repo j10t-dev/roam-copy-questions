@@ -82,7 +82,7 @@ function Jobs({ jobs, onDone }: { readonly jobs: readonly Job[]; readonly onDone
 	const questions = useOpenQuestions();
 	return jobs.map(({ key, frame, says, isPressed }, at) =>
 		says.kind === "watch" ? (
-			<Watching frame={frame} key={key} questions={questions} request={says.request} />
+			<Watching frame={frame} key={key} questions={questions} request={says.request ?? askedAround(frame)} />
 		) : (
 			<Answering
 				frame={frame}
@@ -105,13 +105,14 @@ function Watching({
 	questions,
 }: {
 	readonly frame: HTMLIFrameElement;
+	/** The question it is for, where the page or its place says so; else the newest that shows the page. */
 	readonly request: RequestId | undefined;
 	readonly questions: readonly AskedQuestion[] | undefined;
 }): ReactNode {
 	const open = questionOf(frame, questions)?.request;
 	// It stays the page's question once it is over, until the next is asked.
 	const [last, setLast] = useState(request);
-	if (open !== undefined && open !== last) setLast(open);
+	if (request === undefined && open !== undefined && open !== last) setLast(open);
 	const { shown, unavailable } = useRequest(last);
 	const hears = questions === undefined ? undefined : howItStands(frame, unavailable ? undefined : last, shown);
 	const told = hears && JSON.stringify(hears);

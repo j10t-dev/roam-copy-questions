@@ -2,9 +2,10 @@ import { Checkbox, CodeSnippet, SelectionControlAndLabel, Text } from "@earendil
 import type { SessionId, ThingId } from "@earendil-works/pi-roam/v1";
 import { HostedView, useMessages } from "@earendil-works/pi-roam/v1/web";
 import { ThingItem } from "@earendil-works/pi-roam/v1/web/transcript";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, use, useState } from "react";
 import { Copy } from "./copy.tsx";
 import { messages } from "./messages.ts";
+import { InOwnWindow } from "./own-window.ts";
 import type { QuestionPart } from "./question-text.ts";
 import { QuestionWords } from "./question-words.tsx";
 import styles from "./web.module.css";
@@ -120,10 +121,11 @@ function Picture({
 	readonly inside: boolean;
 }) {
 	const { t } = useMessages(messages);
+	const inOwnWindow = use(InOwnWindow);
 	const [piece, setPiece] = useState<readonly string[]>([]);
 	return (
 		<div data-question-picture={thing}>
-			{inside && (
+			{inside && !inOwnWindow && (
 				<div className={styles.picture}>
 					<HostedView onPiece={setPiece} piece={piece} target={{ kind: "thing", workspace: session, thing }} />
 				</div>

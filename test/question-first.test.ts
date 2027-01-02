@@ -54,6 +54,27 @@ describe("a chat whose question waits", () => {
 		assert.ok((await heading()) < 0);
 	});
 
+	it("GIVEN a card taller than the screen, scrolled to its foot WHEN something of the chat is opened beside it THEN that stays open, and the chat where it was", async () => {
+		page = await roam.ask({
+			...LONG,
+			widget: "<!doctype html><p>Ring</p>",
+		});
+		await idle(1500);
+		await page.browser.call("Input.dispatchMouseEvent", {
+			type: "mouseWheel",
+			...{ x: 590, y: 400, deltaX: 0, deltaY: 800 },
+		});
+		await idle(700);
+		assert.ok((await heading()) < 0);
+
+		await page.browser.click(`${CARD} [data-question-picture] > :last-child :is(a, button):last-of-type`);
+
+		const thing = `location.pathname.includes("/~thing/")`;
+		await page.browser.wait(thing);
+		await idle(1000);
+		assert.equal(await page.browser.evaluate(thing), true);
+	});
+
 	it("GIVEN a card that fits WHEN its chat is opened THEN the address stays the chat's own", async () => {
 		page = await roam.ask();
 

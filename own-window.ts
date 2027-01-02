@@ -1,6 +1,6 @@
 // A window of its own for the question, which the browser keeps above all others (Document Picture-in-Picture).
 
-import type { MouseEvent } from "react";
+import { createContext, type MouseEvent } from "react";
 
 const SIZE = { width: 640, height: 560 };
 
@@ -8,6 +8,9 @@ const SIZE = { width: 640, height: 560 };
 const TITLE = "Roam pinned steps";
 
 type WithOwnWindows = { readonly documentPictureInPicture?: { requestWindow(size: typeof SIZE): Promise<Window> } };
+
+/** Whether what draws is in that window. A page an agent made reaches nobody from there: Roam listens in its own window. */
+export const InOwnWindow = createContext(false);
 
 /** Whether this browser has such windows: Firefox and Chrome on a computer do. */
 export function canOpenOwnWindow(): boolean {

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Nothing leaves this folder that fails: what is pushed here is what gets installed.
 set -e
+# Git names this repository in variables, and a test's own `git init` or `git checkout` would then change it.
+unset $(git rev-parse --local-env-vars)
 if [ -n "$(git status --porcelain)" ]; then
 	echo "pre-push: commit or put aside your changes first, so that what is tested is what is pushed." >&2
 	exit 1

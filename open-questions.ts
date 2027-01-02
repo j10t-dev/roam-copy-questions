@@ -1,5 +1,5 @@
 import { Question, RequestInbox, type RequestView, type Static } from "@earendil-works/pi-roam/v1";
-import { useAction, useHeld } from "@earendil-works/pi-roam/v1/web";
+import { PageConnection, useAction, useHeld, useRegistry } from "@earendil-works/pi-roam/v1/web";
 import { useEffect, useState } from "react";
 
 /** A question an agent asked, open or over. */
@@ -14,10 +14,12 @@ export function useOpenQuestions(): readonly AskedQuestion[] | undefined {
 	const held = hold.kind === "ready" ? hold.held : undefined;
 	const revision = held?.data.revision;
 	const { overlap } = useAction(held);
+	// What was being read as the connection went is read again once it is back.
+	const connection = useRegistry(PageConnection) ?? "connected";
 	const [questions, setQuestions] = useState<readonly AskedQuestion[]>();
 	// biome-ignore lint/correctness/useExhaustiveDependencies: a changed Inbox is read again
 	useEffect(() => {
-		if (held === undefined) return;
+		if (held === undefined || connection !== "connected") return;
 		let isCurrent = true;
 		void overlap((ctx) => held.plain.actionablePage({ limit: PAGE }, ctx)).then((read) => {
 			if (!isCurrent || read.kind !== "done") return;
@@ -26,7 +28,7 @@ export function useOpenQuestions(): readonly AskedQuestion[] | undefined {
 		return () => {
 			isCurrent = false;
 		};
-	}, [held, revision, overlap]);
+	}, [held, connection, revision, overlap]);
 	return questions;
 }
 

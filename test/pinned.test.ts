@@ -198,6 +198,22 @@ describe("a question pinned", () => {
 		assert.deepEqual(await ticks(PANEL), ["true", "false"]);
 	});
 
+	it("GIVEN a question with a page of the agent's WHEN it is popped out THEN the page isn't drawn there, where it reaches nobody, and its card opens it in Roam", async () => {
+		page = await roam.ask({ ...ASKED, widget: "<!doctype html><button>Here</button>" });
+		// It moves the button down as it comes.
+		await page.browser.settled(`${CARD} iframe`);
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		await pin();
+
+		await page.browser.click(`${PANEL} [data-question-pop-out]`);
+
+		const picture = `${POPPED}?.querySelector("[data-question-picture]")`;
+		await page.browser.wait(`${picture}?.textContent.includes("The page") === true`);
+		assert.equal(await page.browser.evaluate(`${picture}.querySelector("iframe") === null`), true);
+		await page.browser.evaluate(`[...${picture}.querySelectorAll("a, button")].at(-1).click()`);
+		await page.browser.wait(`location.pathname.includes("/t/")`);
+	});
+
 	it("GIVEN a popped out question WHEN it is answered there THEN its window closes and the agent is told", async () => {
 		page = await roam.ask(ASKED);
 		await pin();
