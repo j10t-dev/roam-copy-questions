@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { readChoice, readQuestion, readRuns } from "../question-text.ts";
+import { asksForSend, readChoice, readQuestion, readRuns } from "../question-text.ts";
 
 describe("reading a question's text", () => {
 	it("GIVEN plain words over several lines WHEN read THEN the first line is the question and the others stand under it", () => {
@@ -42,6 +42,20 @@ describe("reading a question's text", () => {
 	])
 		it(`GIVEN ${what} WHEN read THEN it stays words`, () => {
 			assert.deepEqual(readQuestion(line), { question: line, parts: [] });
+		});
+
+	for (const { line, asks } of [
+		{ line: "Asks for Send", asks: true },
+		{ line: " - asks for send. ", asks: true },
+		{ line: "`Asks for Send`", asks: true },
+		{ line: "He asks for Send in the evening", asks: false },
+	])
+		it(`GIVEN the line ${JSON.stringify(line)} WHEN read THEN it ${asks ? "asks for Send and isn't shown" : "is a line as any other"}`, () => {
+			const text = `Send the mail?\n${line}\nIt goes to Ann.`;
+
+			assert.equal(asksForSend(text), asks);
+			const words = asks ? "It goes to Ann." : `${line}\nIt goes to Ann.`;
+			assert.deepEqual(readQuestion(text), { question: "Send the mail?", parts: [{ kind: "words", text: words }] });
 		});
 
 	it("GIVEN an address and a path in the first line WHEN read THEN they stand under it too, where they can be pressed", () => {

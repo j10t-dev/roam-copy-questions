@@ -40,6 +40,9 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   on it sends it. A drag over its words selects them, and a link or Copy button in it works as anywhere. The block then
   says "Sent" and its name until the question goes, and in a chat at a computer the caret stands in the chat's message
   box, for a word after it. With steps, a choice is picked first and sent with the button.
+- **Asks for Send:** a question with this line, which isn't shown, has the same blocks, but a press only chooses, and a
+  second press takes that back. The button then sends. It is for answers that send something to others, buy, delete for
+  good or let somebody in. Every agent is told so in its prompt, and that it does none of these on an answer without it.
 - **A choice and words:** what is written in the box goes with the choice, under it as `In my words: …`. While there is
   something in the box, each block says "with your words". Send and Enter beside the blocks send the words alone.
 - **The button** says what it sends: **Send: ** and the name of the choice picked.

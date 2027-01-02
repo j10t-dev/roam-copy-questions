@@ -21,7 +21,7 @@ import { isTouched, toMessageBox } from "./message-box.ts";
 import { messages } from "./messages.ts";
 import { PinButton, usePinned } from "./pinned.tsx";
 import { QuestionParts } from "./question-parts.tsx";
-import { type QuestionPart, readChoice, readLine, readQuestion } from "./question-text.ts";
+import { asksForSend, type QuestionPart, readChoice, readLine, readQuestion } from "./question-text.ts";
 import { LeavesPage } from "./question-words.tsx";
 import styles from "./web.module.css";
 
@@ -45,7 +45,7 @@ export function QuestionForm(props: Props) {
 			{!compact &&
 				status === "resolved" &&
 				mine &&
-				(isOnePress(input, parts) && input.choices?.includes(mine.text) ? (
+				(hasBlocks(input, parts) && input.choices?.includes(mine.text) ? (
 					<SentBlock choice={mine.text} hasWords={false} isThere />
 				) : (
 					<>
@@ -64,7 +64,8 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const { parts } = readQuestion(input.question);
 	const choices = offered(input.choices, parts);
 	const [draft, change] = usePageSlot(DraftSlot, request);
-	const onePress = isOnePress(input, parts);
+	const asBlocks = hasBlocks(input, parts);
+	const onePress = asBlocks && !asksForSend(input.question);
 	const picked = onePress || (draft.picked === "" && choices.length === 0) ? OWN : draft.picked;
 	// The block pressed last, unless something else was done since.
 	const [pressed, setPressed] = useState<string>();
@@ -126,18 +127,23 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 					/>
 					{choices.length === 0 ? (
 						box
-					) : onePress ? (
+					) : asBlocks ? (
 						<Stack align="stretch" gap="small">
-							{choices.map((choice) =>
+							{choices.map((choice, at) =>
 								choice === sent ? (
 									<SentBlock choice={choice} hasWords={hasWords} isThere={!pending} key={choice} />
 								) : (
 									<div className={canAnswer || sent !== undefined ? undefined : styles.rereading} key={choice}>
 										<ChoiceBlock
-											canSend={canAnswer && !pending}
+											canPress={canAnswer && !pending}
 											choice={choice}
-											hasWords={hasWords}
-											onSend={(block) => {
+											hasWords={onePress && hasWords}
+											isChosen={onePress ? undefined : picked === String(at)}
+											onPress={(block) => {
+												if (!onePress) {
+													change({ ...draft, picked: picked === String(at) ? OWN : String(at) });
+													return;
+												}
 												const text = withWords(choice, draft.written);
 												send(text, choice);
 												if (isAnswer(text)) toMessageBox(block);
@@ -225,8 +231,8 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	);
 }
 
-/** Whether one press on a choice answers: it is one of a few, and nothing is to be done first. */
-function isOnePress({ choices }: Props["input"], parts: readonly QuestionPart[]): boolean {
+/** Whether each choice is a block to press: the answer is one of a few, and nothing is to be done first. */
+function hasBlocks({ choices }: Props["input"], parts: readonly QuestionPart[]): boolean {
 	return choices !== undefined && parts.every(({ kind }) => kind !== "step");
 }
 

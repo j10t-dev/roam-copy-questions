@@ -10,7 +10,9 @@ export type QuestionPart =
  * addresses and paths of the first line stand under it again, as where it is shown they can't be pressed.
  */
 export function readQuestion(text: string): { readonly question: string; readonly parts: readonly QuestionPart[] } {
-	const lines = text.trim().split("\n");
+	const all = text.trim().split("\n");
+	const shown = all.filter((line) => !ASKS_FOR_SEND.test(line));
+	const lines = shown.length === 0 ? all : shown;
 	const at = Math.max(
 		0,
 		lines.findIndex((line) => partOf(line).kind !== "picture"),
@@ -29,6 +31,16 @@ export function readQuestion(text: string): { readonly question: string; readonl
 		.filter((part) => part.kind !== "words" || part.text !== "");
 	return { question: first.kind === "picture" ? text : readLine(first.text).trim(), parts };
 }
+
+/**
+ * Whether one of the question's lines says that a press on a choice must only choose, and Send send it: for an answer that
+ * sends, buys, deletes or lets somebody in. Read loosely, as a mark that is missed would cost more than one too many.
+ */
+export function asksForSend(text: string): boolean {
+	return text.split("\n").some((line) => ASKS_FOR_SEND.test(line));
+}
+
+const ASKS_FOR_SEND = /^\W*asks for send\W*$/i;
 
 function addressesAndPaths(line: string): readonly string[] {
 	return readRuns(line)

@@ -157,6 +157,65 @@ describe("an answer that is one of a few", () => {
 			assert.equal(await page.browser.evaluate(`document.activeElement.matches("[data-message]")`), isInBox);
 		});
 
+	describe("WHEN the question asks for Send", () => {
+		const MAIL = "Send it to Ann\nShe gets it at once.";
+		const TO_SEND = { question: "Send the mail?\nIt is two lines.\nAsks for Send", choices: [MAIL, "Not yet"] };
+		const block = (name: string) => `${CARD} [role=button][data-coding-answer^="${name}"]`;
+		const button = () =>
+			page.browser.evaluate<string>(`document.querySelector("${CARD} button[type=submit]").textContent`);
+		const chosen = () =>
+			page.browser.evaluate<string[]>(
+				`[...document.querySelectorAll("${CARD} [role=button][aria-pressed=true]")].map((block) => block.dataset.codingAnswer)`,
+			);
+
+		it("THEN a press only chooses, the button names the choice, and sends it", async () => {
+			page = await roam.ask(TO_SEND);
+			assert.equal(
+				await page.browser.evaluate(`document.querySelector("${CARD}").textContent.includes("Asks for Send")`),
+				false,
+			);
+
+			await page.browser.click(block("Send it"));
+
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			assert.equal(await isOpen(), true);
+			assert.deepEqual(await chosen(), [MAIL]);
+			assert.equal(await button(), "Send: Send it to Ann");
+
+			await page.browser.click(block("Not yet"));
+			assert.deepEqual(await chosen(), ["Not yet"]);
+			await page.browser.click(block("Send it"));
+			await page.browser.click(`${CARD} button[type=submit]`);
+			assert.equal(await page.answerToAgent(), MAIL);
+		});
+
+		it("THEN a second press takes the choice back, and the words alone can be sent", async () => {
+			page = await roam.ask(TO_SEND);
+			await page.browser.click(block("Send it"));
+			await page.browser.type(`${CARD} textarea`, "Add Ben");
+			assert.equal(await button(), "Send: Send it to Ann, with your words");
+
+			await page.browser.click(block("Send it"));
+
+			assert.deepEqual(await chosen(), []);
+			assert.equal(await button(), "Send");
+			await page.browser.click(`${CARD} button[type=submit]`);
+			assert.equal(await page.answerToAgent(), "Add Ben");
+		});
+
+		it("THEN Enter on a block only chooses", async () => {
+			page = await roam.ask(TO_SEND);
+			await page.browser.evaluate(`document.querySelector(${JSON.stringify(block("Send it"))}).focus()`);
+
+			for (const type of ["rawKeyDown", "keyUp"])
+				await page.browser.call("Input.dispatchKeyEvent", { type, key: "Enter", code: "Enter" });
+
+			await new Promise((resolve) => setTimeout(resolve, 500));
+			assert.deepEqual(await chosen(), [MAIL]);
+			assert.equal(await isOpen(), true);
+		});
+	});
+
 	it("GIVEN a question with steps WHEN it has choices THEN they are picked first and sent with the button", async () => {
 		page = await roam.ask({ ...ASKED, question: "Which wall?\n1. Put both on." });
 

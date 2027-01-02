@@ -1,3 +1,10 @@
+## [0.11.0]
+
+### Added
+
+- A question with the line "Asks for Send" keeps its Send: a press on a choice only chooses. Agents are told to use it
+  before they send something to others, buy, delete for good or let somebody in.
+
 ## [0.10.0]
 
 ### Added

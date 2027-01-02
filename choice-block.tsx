@@ -6,35 +6,39 @@ import { readChoice, readLine } from "./question-text.ts";
 import { isSelecting } from "./question-words.tsx";
 import styles from "./web.module.css";
 
-/** An answer that one press sends. */
+/** An answer that one press sends or, where its question asks for Send, only chooses. */
 export function ChoiceBlock({
 	choice,
 	hasWords,
-	canSend,
-	onSend,
+	isChosen,
+	canPress,
+	onPress,
 }: {
 	readonly choice: string;
 	/** Whether words of the person's own go with it. */
 	readonly hasWords: boolean;
-	readonly canSend: boolean;
-	readonly onSend: (block: Element) => void;
+	/** Whether it is the one chosen; `undefined` where a press sends. */
+	readonly isChosen: boolean | undefined;
+	readonly canPress: boolean;
+	readonly onPress: (block: Element) => void;
 }): ReactNode {
 	return (
 		// biome-ignore lint/a11y/useSemanticElements: Firefox lets no text in a button be selected
 		<div
-			aria-disabled={!canSend}
+			aria-disabled={!canPress}
+			aria-pressed={isChosen}
 			className={styles.block}
 			data-coding-answer={choice}
 			onClick={(event) => {
-				if (canSend && !isForInside(event) && !isSelecting(event)) onSend(event.currentTarget);
+				if (canPress && !isForInside(event) && !isSelecting(event)) onPress(event.currentTarget);
 			}}
 			onKeyDown={(event) => {
-				if (!canSend || isForInside(event) || !isPress(event)) return;
+				if (!canPress || isForInside(event) || !isPress(event)) return;
 				event.preventDefault();
-				onSend(event.currentTarget);
+				onPress(event.currentTarget);
 			}}
 			role="button"
-			tabIndex={canSend ? 0 : -1}
+			tabIndex={canPress ? 0 : -1}
 		>
 			<ChoiceWords choice={choice} hasWords={hasWords} />
 		</div>
