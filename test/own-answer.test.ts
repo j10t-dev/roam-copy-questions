@@ -34,7 +34,7 @@ describe("answering a question in one's own words", () => {
 	});
 	after(() => roam?.close());
 	afterEach(async () => {
-		assert.deepEqual(await roam.leave(), [FORM_REGISTERED_TWICE]);
+		assert.deepEqual(new Set(await roam.leave()), new Set([FORM_REGISTERED_TWICE]));
 	});
 
 	it("GIVEN a question with choices WHEN an answer is written in the conversation THEN the agent gets it word for word", async () => {

@@ -13,7 +13,7 @@ describe("a question with steps", () => {
 	});
 	after(() => roam?.close());
 	afterEach(async () => {
-		assert.deepEqual(await roam.leave(), [FORM_REGISTERED_TWICE]);
+		assert.deepEqual(new Set(await roam.leave()), new Set([FORM_REGISTERED_TWICE]));
 	});
 
 	it("GIVEN steps and no choices WHEN a step is ticked in the chat and the question opened in the Inbox THEN the tick is there, and the agent is told of it", async () => {

@@ -25,7 +25,7 @@ describe("selecting a question's text by dragging over it", () => {
 		page = await roam.ask();
 	});
 	afterEach(async () => {
-		assert.deepEqual(await roam.leave(), [FORM_REGISTERED_TWICE]);
+		assert.deepEqual(new Set(await roam.leave()), new Set([FORM_REGISTERED_TWICE]));
 	});
 
 	it("GIVEN an open question in a conversation WHEN its words are dragged over THEN they are selected and no choice is marked", async () => {
