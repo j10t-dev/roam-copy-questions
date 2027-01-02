@@ -12,6 +12,9 @@ export const messages = questionsPlugin.messages({
 		tooLong: "Enter an answer of at most 4,000 characters.",
 		sendFailed: "Couldn't send your answer. Check the request and try again.",
 		decline: "Not needed any more",
+		endAsk: "End this question?",
+		endKeep: "Keep it",
+		end: "End it",
 		/** `hasReason`: the reason follows it. */
 		myPick: (hasReason: boolean) => (hasReason ? "My pick. " : "My pick"),
 		next: "Then:",

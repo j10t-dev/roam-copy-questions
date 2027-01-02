@@ -24,6 +24,7 @@ import { type KeyboardEvent, useEffect, useId, useState } from "react";
 import { ChoiceBlock, SentBlock } from "./choice-block.tsx";
 import { ChoiceWords } from "./choice-words.tsx";
 import { DraftSlot, OWN } from "./draft.ts";
+import { EndQuestion, isSecondOfDouble } from "./end-question.tsx";
 import { isTouched, toMessageBox } from "./message-box.ts";
 import { messages } from "./messages.ts";
 import { PinButton, usePinned } from "./pinned.tsx";
@@ -91,6 +92,8 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	const picked = onePress || (draft.picked === "" && choices.length === 0) ? OWN : draft.picked;
 	// The block pressed last, unless something else was done since.
 	const [pressed, setPressed] = useState<string>();
+	// Whether it asks if the question is to end, or when Keep it was pressed, which the other buttons then took the place of.
+	const [ending, setEnding] = useState<"asks" | { readonly keptAt: number }>();
 	const sent = (pending || !canAnswer) && !failed ? pressed : undefined;
 	const ticked = new Set(draft.ticked);
 	const [, pin] = usePinned(request);
@@ -108,6 +111,7 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	// The draft stays until the question is over: a send can fail.
 	const send = (text: string, block?: string) => {
 		setPressed(block);
+		setEnding(undefined);
 		if (canAnswer && !pending && isAnswer(text)) void answer({ text });
 	};
 	const error = tooLong ? t("tooLong") : canAnswer && failed ? t("sendFailed") : undefined;
@@ -139,7 +143,13 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 	);
 	return (
 		<LeavesPage value={() => hasSteps && pin(true)}>
-			<Form className={styles.form} data-question-form={request} onFormSubmit={() => send(text)}>
+			<Form
+				className={styles.form}
+				data-question-form={request}
+				onFormSubmit={() => {
+					if (typeof ending !== "object" || !isSecondOfDouble(ending.keptAt)) send(text);
+				}}
+			>
 				<Stack align="stretch" gap={compact ? "small" : "medium"}>
 					<QuestionParts
 						onTick={(ticked) => change({ ...draft, ticked: [...ticked] })}
@@ -221,38 +231,48 @@ function AnswerForm({ request, input, session, compact, canAnswer, pending, fail
 							</Notice.Title>
 						</Notice.Root>
 					)}
-					<Stack align="center" direction="row" className={styles.buttons} gap="small" wrap="wrap">
-						{hasSteps && <PinButton request={request} />}
-						{session !== undefined && <Later request={request} session={session} />}
-						<Button
-							data-question-decline=""
-							disabled={pending || !canAnswer}
-							hierarchy="tertiary"
-							onClick={() => {
+					{ending === "asks" ? (
+						<EndQuestion
+							canEnd={canAnswer && !pending}
+							onEnd={() => {
+								setEnding(undefined);
 								setPressed(undefined);
 								void decline();
 							}}
-							type="button"
-						>
-							{t("decline")}
-						</Button>
-						<Button
-							className={styles.send}
-							disabled={!canSubmit}
-							pending={pending && sent === undefined}
-							type="submit"
-						>
-							<span>
-								{pending && sent === undefined
-									? t("sending")
-									: t(
-											asBlocks ? "doIt" : "send",
-											readLine(readChoice(choice).label),
-											choice !== "" && hasWords,
-										)}
-							</span>
-						</Button>
-					</Stack>
+							onKeep={(how) => setEnding(how === "button" ? { keptAt: Date.now() } : undefined)}
+						/>
+					) : (
+						<Stack align="center" direction="row" className={styles.buttons} gap="small" wrap="wrap">
+							{hasSteps && <PinButton request={request} />}
+							{session !== undefined && <Later request={request} session={session} />}
+							<Button
+								autoFocus={ending !== undefined}
+								data-question-decline=""
+								disabled={pending || !canAnswer}
+								hierarchy="tertiary"
+								onClick={() => setEnding("asks")}
+								type="button"
+							>
+								{t("decline")}
+							</Button>
+							<Button
+								className={styles.send}
+								disabled={!canSubmit}
+								pending={pending && sent === undefined}
+								type="submit"
+							>
+								<span>
+									{pending && sent === undefined
+										? t("sending")
+										: t(
+												asBlocks ? "doIt" : "send",
+												readLine(readChoice(choice).label),
+												choice !== "" && hasWords,
+											)}
+								</span>
+							</Button>
+						</Stack>
+					)}
 				</Stack>
 			</Form>
 		</LeavesPage>

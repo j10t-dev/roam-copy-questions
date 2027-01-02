@@ -3,7 +3,14 @@
 import assert from "node:assert/strict";
 import { after, afterEach, before, describe, it } from "node:test";
 import { PHONE } from "@earendil-works/pi-roam/v1/testing";
-import { CARD, FORM_REGISTERED_TWICE, type QuestionPage, type QuestionRoam, questionRoam } from "./question-page.ts";
+import {
+	CARD,
+	endQuestion,
+	FORM_REGISTERED_TWICE,
+	type QuestionPage,
+	type QuestionRoam,
+	questionRoam,
+} from "./question-page.ts";
 
 const PANEL = "[data-question-pinned]";
 /** The document of the window a question was popped out to, as an expression in the page. */
@@ -74,6 +81,7 @@ describe("a question pinned", () => {
 			await goHome();
 
 			for (const part of press) await page.browser.click(`${PANEL} ${part}`);
+			if (how === "declined in the panel") await endQuestion(page, PANEL);
 
 			await page.browser.wait(`document.querySelector("${PANEL}") === null`);
 			if (how === "answered in the panel") assert.equal(await page.answerToAgent(), "Yes");

@@ -1,3 +1,9 @@
+## [0.15.0]
+
+### Changed
+
+- One press on "Not needed any more" no longer ends a question. It asks "End this question?" in the same place, and only "End it" does.
+
 ## [0.14.1]
 
 ### Fixed

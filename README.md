@@ -72,7 +72,9 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   the page.
 - **On a phone** it is one line with the next step beside the message box, and opens with a tap.
 - **Later** puts the question off until a time. Your move offers it; without that plugin it isn't there.
-- **Not needed any more** declines the question, which the agent is told.
+- **Not needed any more** declines the question, which the agent is told. As that can't be undone, a press on it only asks: "End this
+  question?" stands in place of the buttons, with **Keep it** and **End it**. A press anywhere else on the page
+  keeps the question. The second press of a double one does nothing, neither there nor on the buttons that come back.
 - **Roam's check:** Roam refuses an answer that is none of the choices. The server side replaces that one check. Who may
   answer, the length (up to 4,000 characters), the deadline and the first answer winning are still checked by Roam.
 - **Copying:** Roam turns text selection off for its whole page. This plugin turns it on for questions, wherever its form
@@ -90,6 +92,7 @@ pi-roam plugin install git:github.com/j10t-dev/roam-copy-questions
   off. Only the page keeps the box to questions an agent asked: a plugin's own code may count on getting a choice.
 - A question from a session the reader can't open has no box: Roam doesn't say then that an agent asked it.
 - In Chrome a drag can't begin on a web address, as on any link: begin beside it, or press Copy.
+- **Decline** behind ⋯ in Roam's Inbox is Roam's own: it declines without asking, and has **Undo** for five seconds.
 - The reason an agent gives is drawn by Roam: it can be selected, but an address in it is no link.
 - Without this plugin, a question with steps shows as plain text.
 - What was written or ticked and not sent is kept in this browser until the question is over. Another browser, and

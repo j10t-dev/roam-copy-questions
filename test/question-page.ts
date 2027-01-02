@@ -199,6 +199,12 @@ async function questionPage(
 	};
 }
 
+/** Presses End it inside `within`, where Not needed any more was pressed, once it is no longer too soon to be meant. */
+export async function endQuestion({ browser }: QuestionPage, within: string): Promise<void> {
+	await new Promise((resolve) => setTimeout(resolve, 500));
+	await browser.click(`${within} [data-question-end]`);
+}
+
 /** Waits in the page until `range` stands still: a chat may scroll on its own. */
 export function untilStill(range: string): string {
 	return `for (let top, still = 0; still < 5; ) {
