@@ -83,6 +83,31 @@ describe("a page that is shown with a question", () => {
 		assert.ok(refusals.length > 0 && refusals.every(({ error }) => error === "not-pressed"));
 	});
 
+	it("WHEN it answers by itself after a press somewhere else THEN it is refused too", async () => {
+		await ask({ widget: pageThat("", `setInterval(() => { ${ANSWERS} }, 400)`) });
+
+		await page.browser.click("[data-message]");
+		await new Promise((resolve) => setTimeout(resolve, 1_500));
+
+		const refusals = await heard("answered");
+		assert.ok(refusals.length > 1 && refusals.every(({ error }) => error === "not-pressed"));
+		assert.equal(await isOpen(), true);
+	});
+
+	it("WHEN it names a question that isn't its own THEN that isn't answered", async () => {
+		const other = "01a2d1af-1005-733b-8f3d-83c261b04cd8";
+		await ask({ widget: pageThat(`tell({ kind: "answer", id: "1", request: "${other}", text: "21 cm ish" })`) });
+
+		await pressPage();
+
+		await page.browser.wait("window.heard.length > 0");
+		assert.deepEqual(
+			(await heard("answered")).map(({ error }) => error),
+			["no-question"],
+		);
+		assert.equal(await isOpen(), true);
+	});
+
 	it("WHEN the question asks for Send THEN it is answered on its card alone", async () => {
 		await ask({
 			question: "Send the mail?\nAsks for Send",

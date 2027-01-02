@@ -4,7 +4,7 @@
 
 import { checkValue, Question, Request, type RequestId } from "@earendil-works/pi-roam/v1";
 import { useAction, useHeld, useRequest } from "@earendil-works/pi-roam/v1/web";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { type AskedQuestion, isAgentsQuestion, useOpenQuestions } from "./open-questions.ts";
 import {
 	answerFrom,
@@ -23,7 +23,7 @@ type Job = {
 	readonly key: string;
 	readonly frame: HTMLIFrameElement;
 	readonly says: PageSays;
-	/** Whether the person had just pressed something. A press in a page counts for the pages around it too. */
+	/** Whether the person had just pressed something in this page. */
 	readonly isPressed: boolean;
 };
 
@@ -39,12 +39,11 @@ export function PageAnswers(): ReactNode {
 				({ contentWindow }) => contentWindow === event.source,
 			);
 			if (frame === undefined) return;
-			const job = { key: String(count.current++), frame, says, isPressed: navigator.userActivation.isActive };
+			const job = { key: String(count.current++), frame, says, isPressed: isPressedIn(frame) };
 			setJobs((now) => [
 				// A page that is loaded again watches anew.
 				...now.filter(
-					(one) =>
-						one.frame.isConnected && !(says.kind === "watch" && one.says.kind === "watch" && one.frame === frame),
+					(one) => isThere(one) && !(says.kind === "watch" && one.says.kind === "watch" && one.frame === frame),
 				),
 				job,
 			]);
@@ -52,8 +51,31 @@ export function PageAnswers(): ReactNode {
 		addEventListener("message", heard);
 		return () => removeEventListener("message", heard);
 	}, []);
-	if (jobs.length === 0) return null;
+	const isWorking = jobs.length > 0;
+	useEffect(() => {
+		if (!isWorking) return;
+		// No event tells that a page went with its tab or its card.
+		const timer = setInterval(
+			() => setJobs((now) => (now.every(isThere) ? now : now.filter(isThere))),
+			LOOK_AGAIN_MS,
+		);
+		return () => clearInterval(timer);
+	}, [isWorking]);
+	if (!isWorking) return null;
 	return <Jobs jobs={jobs} onDone={(done) => setJobs((now) => now.filter((job) => job !== done))} />;
+}
+
+const LOOK_AGAIN_MS = 5_000;
+/** A page waits 10 seconds for a reply, and then sends its answer as a message: it mustn't be given after that. */
+const GIVE_UP_MS = 8_000;
+
+function isThere({ frame }: Job): boolean {
+	return frame.isConnected;
+}
+
+/** A press anywhere counts for Roam's own window, so the page must also be where the person is. */
+function isPressedIn(frame: HTMLIFrameElement): boolean {
+	return navigator.userActivation.isActive && document.activeElement === frame;
 }
 
 function Jobs({ jobs, onDone }: { readonly jobs: readonly Job[]; readonly onDone: (job: Job) => void }): ReactNode {
@@ -69,6 +91,7 @@ function Jobs({ jobs, onDone }: { readonly jobs: readonly Job[]; readonly onDone
 				key={key}
 				onDone={() => onDone(jobs[at]!)}
 				questions={questions}
+				request={says.request ?? askedAround(frame)}
 				text={says.text}
 			/>
 		),
@@ -89,8 +112,8 @@ function Watching({
 	// It stays the page's question once it is over, until the next is asked.
 	const [last, setLast] = useState(request);
 	if (open !== undefined && open !== last) setLast(open);
-	const { shown } = useRequest(last);
-	const hears = questions === undefined ? undefined : howItStands(frame, last, shown);
+	const { shown, unavailable } = useRequest(last);
+	const hears = questions === undefined ? undefined : howItStands(frame, unavailable ? undefined : last, shown);
 	const told = hears && JSON.stringify(hears);
 	useEffect(() => {
 		// Cast: written just above.
@@ -109,8 +132,8 @@ function howItStands(
 	// The page named the request itself, so it may be another's.
 	if (!isAgentsQuestion(shown) || !showsPage(shown.input.question, frame.src))
 		return { kind: "question", state: "none" };
-	if (shown.outcome === null) return { kind: "question", state: "open", request };
-	const answer = shown.outcome.kind === "resolved" ? shown.outcome.result : undefined;
+	if (isAnswerable(shown)) return { kind: "question", state: "open", request };
+	const answer = shown.outcome?.kind === "resolved" ? shown.outcome.result : undefined;
 	if (answer === undefined || checkValue(Question.answer, answer) !== undefined)
 		return { kind: "question", state: "over", request };
 	// Cast: checked just above; `checkValue` doesn't narrow.
@@ -121,6 +144,7 @@ function howItStands(
 function Answering({
 	frame,
 	id,
+	request,
 	text,
 	isPressed,
 	questions,
@@ -128,35 +152,40 @@ function Answering({
 }: {
 	readonly frame: HTMLIFrameElement;
 	readonly id: string | undefined;
+	/** The question it is for, where the page or its place says so; else the newest that shows the page. */
+	readonly request: RequestId | undefined;
 	readonly text: string;
 	readonly isPressed: boolean;
 	readonly questions: readonly AskedQuestion[] | undefined;
 	readonly onDone: () => void;
 }): ReactNode {
-	const question = questionOf(frame, questions);
-	const hold = useHeld(Request, question && { request: question.request }, []);
+	// Once found it stays: another question that shows the same page isn't the one that was answered.
+	const [found, setFound] = useState(request);
+	const newest = questionOf(frame, questions)?.request;
+	if (found === undefined && newest !== undefined) setFound(newest);
+	const { shown, unavailable, failed } = useRequest(found);
+	const hold = useHeld(Request, found && { request: found }, []);
 	const respond = hold.kind === "ready" ? hold.held.can.respond : undefined;
 	const { run } = useAction(hold.kind === "ready" ? hold.held : undefined);
+	const question = shown && isAgentsQuestion(shown) && showsPage(shown.input.question, frame.src) ? shown : undefined;
 	const answer = question && { text: answerFrom(question.input.choices, text) };
 	const refusal = ((): Refusal | undefined => {
 		if (!isPressed) return "not-pressed";
-		if (questions === undefined) return undefined;
-		if (question === undefined) return "no-question";
+		if (found === undefined) return questions === undefined ? undefined : "no-question";
+		if (unavailable) return "no-question";
+		if (failed) return "failed";
+		if (shown === undefined) return undefined;
+		if (question === undefined || !isAnswerable(question)) return "no-question";
 		if (asksForSend(question.input.question)) return "on-the-card";
-		if (checkValue(Question.answer, answer) !== undefined) return "too-long";
-		return hold.kind === "loading" || respond !== undefined ? undefined : "failed";
+		return checkValue(Question.answer, answer) === undefined ? undefined : "too-long";
 	})();
 	const isBegun = useRef(false);
+	const end = useEffectEvent((error: Refusal | undefined) => {
+		tell(frame, { kind: "answered", ...(id === undefined ? {} : { id }), ...(error === undefined ? {} : { error }) });
+		onDone();
+	});
 	useEffect(() => {
 		if (isBegun.current) return;
-		const end = (error: Refusal | undefined) => {
-			tell(frame, {
-				kind: "answered",
-				...(id === undefined ? {} : { id }),
-				...(error === undefined ? {} : { error }),
-			});
-			onDone();
-		};
 		if (refusal !== undefined) {
 			isBegun.current = true;
 			end(refusal);
@@ -167,7 +196,26 @@ function Answering({
 			);
 		}
 	});
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			if (isBegun.current) return;
+			isBegun.current = true;
+			end("failed");
+		}, GIVE_UP_MS);
+		return () => clearTimeout(timer);
+	}, []);
 	return null;
+}
+
+/** The question whose card the page in `frame` stands in. */
+function askedAround(frame: HTMLIFrameElement): RequestId | undefined {
+	// Cast: what this plugin's form wrote there.
+	return frame.closest<HTMLElement>("[data-question-form]")?.dataset.questionForm as RequestId | undefined;
+}
+
+/** Whether the reader may still answer it. */
+function isAnswerable({ outcome, canAnswer, youAnswered }: AskedQuestion): boolean {
+	return outcome === null && canAnswer && !youAnswered;
 }
 
 /** The newest open question that shows the page in `frame`. */
